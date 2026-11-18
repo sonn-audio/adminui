@@ -35,6 +35,8 @@ export type StatusResponse = {
   setupComplete?: boolean;
   /** Whether a local admin account exists — drives login vs the create-admin welcome. */
   hasAdminUser?: boolean;
+  /** Whether the admin UI asks for a login: an admin exists, or a Miniserver is connected. */
+  loginRequired?: boolean;
   authEnabled?: boolean;
   containerized?: boolean;
   // Whether a server-core update will auto-restart (containerized or supervised).

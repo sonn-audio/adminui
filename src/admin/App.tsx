@@ -49,9 +49,12 @@ function AppRoot({ onSwitchServer }: AppRootProps): JSX.Element {
   const [tabPulse, setTabPulse] = React.useState(false);
 
   const isAuthenticated = Boolean(session);
-  // Auth is required once a local admin account exists (created at first-run) — not
-  // driven by Miniserver pairing. Miniserver credentials are just an alternate login.
-  const requiresLogin = forceLogin || apiStatus?.hasAdminUser === true;
+  // Auth is required once a local admin account exists (created at first-run), and on a
+  // server connected to a Miniserver, whose Loxone users log in with their Miniserver
+  // credentials. The server says which as loginRequired; an older server only sends
+  // hasAdminUser.
+  const requiresLogin =
+    forceLogin || apiStatus?.loginRequired === true || apiStatus?.hasAdminUser === true;
 
   const refreshApiStatus = React.useCallback(async (): Promise<StatusResponse | null> => {
     const controller = new AbortController();
