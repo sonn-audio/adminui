@@ -1744,7 +1744,7 @@
       "failedMessage": "Failed to update the server settings",
       "copy": "Copy",
       "copied": "Copied",
-      "subsonicNoCredentials": "Add an account under Accounts below first — this server has no Miniserver to authenticate against."
+      "subsonicNoCredentials": "Add an account under Accounts first — this server has no Miniserver to authenticate against."
     },
     "loading": {
       "title": "Loading protocols",
@@ -1809,7 +1809,7 @@
     },
     "accounts": {
       "title": "Accounts",
-      "subtitle": "Who can sign in to this server. An admin account manages this page; the others can only stream, through Subsonic and the network drive. With Loxone connected, a Miniserver account that has signed in shows up here too.",
+      "subtitle": "An admin account manages this server; the others can only stream, through Subsonic and the network drive. With Loxone connected, a Miniserver account that has signed in shows up here too.",
       "add": "Add account",
       "empty": "No accounts yet.",
       "you": "You",
@@ -1832,7 +1832,15 @@
       "usernameHint": "Letters, digits and . _ @ - only.",
       "usernameTaken": "An account with this name already exists.",
       "newPassword": "Password",
-      "failedTitle": "Could not update the accounts"
+      "failedTitle": "Could not update the accounts",
+      "headTitle": "Who can sign in",
+      "count_one": "{{count}} account",
+      "count_other": "{{count}} accounts"
+    },
+    "tabs": {
+      "ariaLabel": "Access sections",
+      "connections": "Connections",
+      "accounts": "Accounts"
     }
   },
   "sonnClients": {

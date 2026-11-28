@@ -28,6 +28,7 @@ import { useGlobalAlert } from '../components/GlobalAlert';
 import InlineState from '../components/InlineState';
 import Modal from '../components/Modal';
 import AccountsSection from './AccountsSection';
+import SubTabs from '../components/SubTabs';
 import { copyText } from '../utils/clipboard';
 import type { RootConfig } from '../types/config';
 
@@ -72,6 +73,7 @@ export default function AccessView(): JSX.Element {
   const { t } = useTranslation();
   const { push: pushAlert } = useGlobalAlert();
 
+  const [accessTab, setAccessTab] = React.useState<'connections' | 'accounts'>('connections');
   const [data, setData] = React.useState<ConfigResponse | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -330,64 +332,82 @@ export default function AccessView(): JSX.Element {
       <header className="setup-head">
         <div className="setup-head__main">
           <p className="setup-eyebrow">{t('access.eyebrow')}</p>
-          <h1 className="setup-title">{t('access.title')}</h1>
-          <p className="setup-subtitle">{t('access.subtitle')}</p>
+          <h1 className="setup-title">
+            {accessTab === 'accounts' ? t('access.accounts.headTitle') : t('access.title')}
+          </h1>
+          <p className="setup-subtitle">
+            {accessTab === 'accounts' ? t('access.accounts.subtitle') : t('access.subtitle')}
+          </p>
         </div>
-        <span className="access-count">
-          {t('access.count', { on: enabledCount, total: ORDER.length })}
-        </span>
+        {accessTab === 'connections' ? (
+          <span className="access-count">
+            {t('access.count', { on: enabledCount, total: ORDER.length })}
+          </span>
+        ) : null}
       </header>
 
-      <div className="access-grid">
-        {ORDER.map((id) => {
-          const on = isOn[id];
-          // Loxone follows the integration switch on Players, so here it only reports.
-          const readOnly = id === 'loxone';
-          const extras = renderExtras(id);
-          const pending = pendingLabel(id);
-          // Services switched from another screen say so, since they have no toggle here.
-          const hint = t(`access.services.${id}.hint`, { defaultValue: '' });
-          return (
-            <article key={id} className={`access-card${on ? ' is-on' : ''}`}>
-              <div className="access-card__head">
-                <span className="access-card__icon" aria-hidden="true">
-                  <ServiceMark id={id} />
-                </span>
-                <h2 className="access-card__name">{t(`access.services.${id}.name`)}</h2>
-                {readOnly ? (
-                  <span className={`setup-badge${on ? ' setup-badge--ok' : ''}`}>
-                    {on ? t('access.on') : t('access.off')}
+      <SubTabs
+        ariaLabel={t('access.tabs.ariaLabel')}
+        active={accessTab}
+        onChange={setAccessTab}
+        tabs={[
+          { key: 'connections', label: t('access.tabs.connections') },
+          { key: 'accounts', label: t('access.tabs.accounts') },
+        ]}
+      />
+
+      {accessTab === 'accounts' ? <AccountsSection /> : null}
+
+      {accessTab === 'connections' ? (
+        <div className="access-grid">
+          {ORDER.map((id) => {
+            const on = isOn[id];
+            // Loxone follows the integration switch on Players, so here it only reports.
+            const readOnly = id === 'loxone';
+            const extras = renderExtras(id);
+            const pending = pendingLabel(id);
+            // Services switched from another screen say so, since they have no toggle here.
+            const hint = t(`access.services.${id}.hint`, { defaultValue: '' });
+            return (
+              <article key={id} className={`access-card${on ? ' is-on' : ''}`}>
+                <div className="access-card__head">
+                  <span className="access-card__icon" aria-hidden="true">
+                    <ServiceMark id={id} />
                   </span>
-                ) : (
-                  <button
-                    type="button"
-                    className={`setup-toggle${on ? ' is-on' : ''}`}
-                    aria-label={t(`access.services.${id}.name`)}
-                    aria-pressed={on}
-                    disabled={saving !== null}
-                    onClick={() => void toggleService(id, !on)}
-                  />
-                )}
-              </div>
+                  <h2 className="access-card__name">{t(`access.services.${id}.name`)}</h2>
+                  {readOnly ? (
+                    <span className={`setup-badge${on ? ' setup-badge--ok' : ''}`}>
+                      {on ? t('access.on') : t('access.off')}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      className={`setup-toggle${on ? ' is-on' : ''}`}
+                      aria-label={t(`access.services.${id}.name`)}
+                      aria-pressed={on}
+                      disabled={saving !== null}
+                      onClick={() => void toggleService(id, !on)}
+                    />
+                  )}
+                </div>
 
-              <p className="access-card__desc">{t(`access.services.${id}.purpose`)}</p>
+                <p className="access-card__desc">{t(`access.services.${id}.purpose`)}</p>
 
-              {hint ? <p className="access-card__hint">{hint}</p> : null}
+                {hint ? <p className="access-card__hint">{hint}</p> : null}
 
-              {pending ? (
-                <span className="access-pending">
-                  <span className="access-pending__dot" aria-hidden="true" />
-                  {pending}
-                </span>
-              ) : null}
+                {pending ? (
+                  <span className="access-pending">
+                    <span className="access-pending__dot" aria-hidden="true" />
+                    {pending}
+                  </span>
+                ) : null}
 
-              {extras ? <div className="access-card__extras">{extras}</div> : null}
-            </article>
-          );
-        })}
-      </div>
-
-      <AccountsSection />
+                {extras ? <div className="access-card__extras">{extras}</div> : null}
+              </article>
+            );
+          })}
+        </div>
+      ) : null}
 
       {brokerOpen && mqtt ? (
         <Modal

@@ -1742,7 +1742,7 @@
       "failedMessage": "Die Servereinstellungen konnten nicht aktualisiert werden",
       "copy": "Kopieren",
       "copied": "Kopiert",
-      "subsonicNoCredentials": "Lege zuerst unten unter Konten ein Konto an — dieser Server hat keinen Miniserver, gegen den er authentifizieren kann."
+      "subsonicNoCredentials": "Lege zuerst unter Konten ein Konto an — dieser Server hat keinen Miniserver, gegen den er authentifizieren kann."
     },
     "loading": {
       "title": "Protokolle werden geladen",
@@ -1807,7 +1807,7 @@
     },
     "accounts": {
       "title": "Konten",
-      "subtitle": "Wer sich an diesem Server anmelden kann. Ein Admin-Konto verwaltet diese Seite; die anderen können nur streamen, über Subsonic und das Netzlaufwerk. Mit verbundenem Loxone erscheint hier auch ein Miniserver-Konto, das sich angemeldet hat.",
+      "subtitle": "Ein Admin-Konto verwaltet diesen Server; die anderen können nur streamen, über Subsonic und das Netzlaufwerk. Mit verbundenem Loxone erscheint hier auch ein Miniserver-Konto, das sich angemeldet hat.",
       "add": "Konto hinzufügen",
       "empty": "Noch keine Konten.",
       "you": "Du",
@@ -1830,7 +1830,15 @@
       "usernameHint": "Nur Buchstaben, Ziffern und . _ @ -.",
       "usernameTaken": "Ein Konto mit diesem Namen gibt es schon.",
       "newPassword": "Passwort",
-      "failedTitle": "Konten konnten nicht geändert werden"
+      "failedTitle": "Konten konnten nicht geändert werden",
+      "headTitle": "Wer sich anmelden kann",
+      "count_one": "{{count}} Konto",
+      "count_other": "{{count}} Konten"
+    },
+    "tabs": {
+      "ariaLabel": "Zugriffsbereiche",
+      "connections": "Verbindungen",
+      "accounts": "Konten"
     }
   },
   "sonnClients": {

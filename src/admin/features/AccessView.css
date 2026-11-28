@@ -349,33 +349,23 @@
 
 
 /* ============================================================
-   Accounts — who can sign in here, below the ways the server connects.
+   Accounts — who can sign in here, the Access tab's second page.
    ============================================================ */
 .access-accounts {
-  margin-top: 34px;
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 .access-accounts__head {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
-  flex-wrap: wrap;
 }
-.access-accounts__title {
-  margin: 0;
-  font-size: var(--fs-lg);
-  font-weight: 650;
-  color: var(--text);
-}
-.access-accounts__subtitle {
-  margin: 6px 0 0;
-  max-width: 62ch;
+.access-accounts__count {
   color: var(--text-muted);
   font-size: var(--fs-sm);
-  line-height: 1.5;
+  font-weight: 600;
 }
 .access-accounts__empty {
   margin: 0;

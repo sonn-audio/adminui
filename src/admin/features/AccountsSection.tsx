@@ -12,7 +12,7 @@ function errorText(err: unknown): string {
 }
 
 /**
- * The accounts that can sign in to this server, below the ways it connects.
+ * The accounts that can sign in to this server, the Access tab's second page.
  *
  * An admin account signs in here and changes settings; the others can only stream, through
  * Subsonic and the network drive. A Miniserver account that has signed in is listed too, marked
@@ -90,10 +90,9 @@ export default function AccountsSection(): JSX.Element {
   return (
     <section className="access-accounts">
       <header className="access-accounts__head">
-        <div>
-          <h2 className="access-accounts__title">{t('access.accounts.title')}</h2>
-          <p className="access-accounts__subtitle">{t('access.accounts.subtitle')}</p>
-        </div>
+        <span className="access-accounts__count">
+          {users === null ? '' : t('access.accounts.count', { count: users.length })}
+        </span>
         <button type="button" className="access-mqtt__configure" disabled={busy || users === null} onClick={openAdd}>
           {t('access.accounts.add')}
         </button>
