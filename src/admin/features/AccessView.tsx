@@ -27,6 +27,7 @@ import {
 import { useGlobalAlert } from '../components/GlobalAlert';
 import InlineState from '../components/InlineState';
 import Modal from '../components/Modal';
+import AccountsSection from './AccountsSection';
 import { copyText } from '../utils/clipboard';
 import type { RootConfig } from '../types/config';
 
@@ -385,6 +386,8 @@ export default function AccessView(): JSX.Element {
           );
         })}
       </div>
+
+      <AccountsSection />
 
       {brokerOpen && mqtt ? (
         <Modal

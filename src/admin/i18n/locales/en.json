@@ -1744,7 +1744,7 @@
       "failedMessage": "Failed to update the server settings",
       "copy": "Copy",
       "copied": "Copied",
-      "subsonicNoCredentials": "Create a user under Users first — this server has no Miniserver to authenticate against."
+      "subsonicNoCredentials": "Add an account under Accounts below first — this server has no Miniserver to authenticate against."
     },
     "loading": {
       "title": "Loading protocols",
@@ -1806,6 +1806,33 @@
         "close": "Close",
         "controlNote": "Anyone who can publish to your broker can control this server, just as anyone who can read it can see what is playing. Use your broker's own accounts and permissions to decide who that is."
       }
+    },
+    "accounts": {
+      "title": "Accounts",
+      "subtitle": "Who can sign in to this server. An admin account manages this page; the others can only stream, through Subsonic and the network drive. With Loxone connected, a Miniserver account that has signed in shows up here too.",
+      "add": "Add account",
+      "empty": "No accounts yet.",
+      "you": "You",
+      "loxone": "Loxone",
+      "roleAdmin": "Admin: signs in here and changes settings",
+      "roleStream": "Stream only: Subsonic and the network drive",
+      "admin": "Admin",
+      "adminHint": "May sign in here and change settings. Without it the account can only stream.",
+      "password": "Change password",
+      "remove": "Remove",
+      "save": "Save",
+      "cancel": "Cancel",
+      "selfLocked": "This is the account you are signed in with.",
+      "addTitle": "Add an account",
+      "passwordTitle": "New password for {{name}}",
+      "removeTitle": "Remove {{name}}?",
+      "removeSubtitle": "It can no longer sign in here or stream through Subsonic and the network drive.",
+      "loxonePasswordNote": "This account came from a Miniserver login. Setting a password here makes it a local account that Loxone logins no longer update.",
+      "username": "Username",
+      "usernameHint": "Letters, digits and . _ @ - only.",
+      "usernameTaken": "An account with this name already exists.",
+      "newPassword": "Password",
+      "failedTitle": "Could not update the accounts"
     }
   },
   "sonnClients": {

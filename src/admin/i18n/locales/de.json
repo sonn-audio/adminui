@@ -1742,7 +1742,7 @@
       "failedMessage": "Die Servereinstellungen konnten nicht aktualisiert werden",
       "copy": "Kopieren",
       "copied": "Kopiert",
-      "subsonicNoCredentials": "Lege zuerst unter Benutzer ein Konto an — dieser Server hat keinen Miniserver zur Authentifizierung."
+      "subsonicNoCredentials": "Lege zuerst unten unter Konten ein Konto an — dieser Server hat keinen Miniserver, gegen den er authentifizieren kann."
     },
     "loading": {
       "title": "Protokolle werden geladen",
@@ -1804,6 +1804,33 @@
         "close": "Schließen",
         "controlNote": "Wer an deinen Broker veröffentlichen darf, kann diesen Server steuern — genauso wie jeder, der mitlesen darf, sieht was läuft. Wer das ist, legst du über die Konten und Rechte deines Brokers fest."
       }
+    },
+    "accounts": {
+      "title": "Konten",
+      "subtitle": "Wer sich an diesem Server anmelden kann. Ein Admin-Konto verwaltet diese Seite; die anderen können nur streamen, über Subsonic und das Netzlaufwerk. Mit verbundenem Loxone erscheint hier auch ein Miniserver-Konto, das sich angemeldet hat.",
+      "add": "Konto hinzufügen",
+      "empty": "Noch keine Konten.",
+      "you": "Du",
+      "loxone": "Loxone",
+      "roleAdmin": "Admin: meldet sich hier an und ändert Einstellungen",
+      "roleStream": "Nur Streaming: Subsonic und Netzlaufwerk",
+      "admin": "Admin",
+      "adminHint": "Darf sich hier anmelden und Einstellungen ändern. Ohne kann das Konto nur streamen.",
+      "password": "Passwort ändern",
+      "remove": "Entfernen",
+      "save": "Speichern",
+      "cancel": "Abbrechen",
+      "selfLocked": "Mit diesem Konto bist du angemeldet.",
+      "addTitle": "Konto hinzufügen",
+      "passwordTitle": "Neues Passwort für {{name}}",
+      "removeTitle": "{{name}} entfernen?",
+      "removeSubtitle": "Es kann sich dann nicht mehr hier anmelden und nicht mehr über Subsonic und das Netzlaufwerk streamen.",
+      "loxonePasswordNote": "Dieses Konto stammt aus einer Miniserver-Anmeldung. Ein hier gesetztes Passwort macht es zu einem lokalen Konto, das Loxone-Anmeldungen nicht mehr aktualisieren.",
+      "username": "Benutzername",
+      "usernameHint": "Nur Buchstaben, Ziffern und . _ @ -.",
+      "usernameTaken": "Ein Konto mit diesem Namen gibt es schon.",
+      "newPassword": "Passwort",
+      "failedTitle": "Konten konnten nicht geändert werden"
     }
   },
   "sonnClients": {
