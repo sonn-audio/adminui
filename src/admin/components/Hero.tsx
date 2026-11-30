@@ -2,6 +2,7 @@ import React, { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import './Hero.css';
 import { fetchStatus, StatusResponse } from '../services/statusApi';
+import { HttpError } from '../services/http';
 import { usePolling } from '../hooks/usePolling';
 import { formatUptime } from '../utils/format';
 import { useGlobalAlert } from './GlobalAlert';
@@ -23,6 +24,9 @@ export default function Hero(): JSX.Element {
       setError(null);
     } catch (err) {
       if (signal?.aborted) return;
+      // A session that ran out: the 401 already sends the page to the login, and an error on top
+      // of it ("Failed to fetch status (401)") told the user something was broken when nothing was.
+      if (err instanceof HttpError && err.status === 401) return;
       setError(err instanceof Error ? err.message : String(err));
     }
   }, []);

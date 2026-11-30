@@ -19,6 +19,17 @@ function mergeAuth(init: RequestInit): RequestInit {
   };
 }
 
+/** A request the server answered with an error status, which the caller can tell apart by it. */
+export class HttpError extends Error {
+  public readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'HttpError';
+    this.status = status;
+  }
+}
+
 export function emitAuthReset(): void {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(new Event('lox:auth-reset'));
@@ -54,7 +65,7 @@ async function handleError(
     typeof errorMessage === 'function'
       ? errorMessage(res)
       : errorMessage ?? `Request failed (${res.status})`;
-  throw new Error(readableBody(text) || fallback);
+  throw new HttpError(readableBody(text) || fallback, res.status);
 }
 
 export async function requestJson<T>(url: string, options: RequestOptions = {}): Promise<T> {
