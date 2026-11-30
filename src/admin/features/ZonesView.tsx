@@ -2905,6 +2905,25 @@ function ZoneOutputEditor({
    * in config.json has to change.
    */
   function renderOutputField(field: TransportFieldDefinition) {
+    // A setting with a fixed set of values: one of them is picked, never typed. Nothing stored yet
+    // means the first, which the server takes as the default.
+    if (field.type === 'select' && field.options?.length) {
+      const stored = (fieldValues[field.id] ?? '').trim().toLowerCase();
+      const value = field.options.find((option) => option.value === stored)?.value ?? field.options[0].value;
+      return (
+        <div key={field.id} className="zone-output-field">
+          <span>{field.label}</span>
+          <SelectMenu
+            label={field.label}
+            value={value}
+            options={field.options}
+            onChange={(next) => commitFieldValue(field.id, next)}
+            disabled={saving}
+          />
+          {field.description && <p className="zone-output-help">{field.description}</p>}
+        </div>
+      );
+    }
     if (field.type === 'boolean') {
       const on = isTruthyFieldValue(fieldValues[field.id]);
       return (
