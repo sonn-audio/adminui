@@ -40,6 +40,7 @@ import {
   discoverGoogleCastDevices,
   discoverDlnaDevices,
   discoverSonosDevices,
+  discoverBluOsDevices,
   discoverSendspinClients,
   discoverSnapcastClients,
   discoverSqueezeliteClients,
@@ -49,6 +50,7 @@ import {
   type GoogleCastDevice,
   type DlnaDevice,
   type SonosDevice,
+  type BluOsDevice,
   type SendspinClient,
   type SnapcastClient,
   type SqueezeliteClient,
@@ -96,6 +98,28 @@ const STATE_CONTROLLER_FALLBACK: StateControllerDefinition[] = [
   { id: 'sonos', label: 'Sonos' },
   { id: 'musicassistant', label: 'Music Assistant' },
 ];
+
+/** The port of a BluOS player's API, unless the player announces another. */
+const BLUOS_DEFAULT_PORT = 11000;
+
+/**
+ * A player address as typed: a host name or an IPv4 address, either with an optional `:port`, or
+ * an IPv6 address (in brackets when it carries a port). Null when it is none of these. Nodes of a
+ * multi-zone player share one address and differ by port, so the port is kept.
+ */
+function parseBluOsAddress(raw: string): { host: string; port?: number } | null {
+  const text = raw.trim();
+  const withPort = (host: string, port: string | undefined): { host: string; port?: number } | null => {
+    if (port === undefined) return { host };
+    const value = Number(port);
+    return value >= 1 && value <= 65535 ? { host, port: value } : null;
+  };
+  const bracketed = /^\[([0-9a-f:.]+)\](?::(\d{1,5}))?$/i.exec(text);
+  if (bracketed) return withPort(bracketed[1], bracketed[2]);
+  if (text.split(':').length > 2) return /^[0-9a-f:.]+$/i.test(text) ? { host: text } : null;
+  const plain = /^([a-z0-9][a-z0-9.-]*)(?::(\d{1,5}))?$/i.exec(text);
+  return plain ? withPort(plain[1], plain[2]) : null;
+}
 
 type AudioServerExtension = {
   mac?: string;
@@ -756,6 +780,25 @@ export default function ZonesView(): JSX.Element {
         });
         return;
       }
+    }
+    // The BluOS output and controller work only together, and the server keeps them so on
+    // save: say so here rather than show a choice that will not hold.
+    const primaryId = (getPrimaryTransport(zone)?.id ?? '').toLowerCase();
+    if (controller === 'bluos' && primaryId !== 'bluos') {
+      pushAlert({
+        tone: 'warn',
+        title: t('zones.stateController.unavailableTitle'),
+        message: t('zones.stateController.unavailableBluOs'),
+      });
+      return;
+    }
+    if (controller !== 'bluos' && primaryId === 'bluos') {
+      pushAlert({
+        tone: 'warn',
+        title: t('zones.stateController.unavailableTitle'),
+        message: t('zones.stateController.lockedBluOs'),
+      });
+      return;
     }
     const nextState = buildNextZoneState(zone.state, controller, binding.outputIp);
     setSaving(true);
@@ -2398,6 +2441,10 @@ function ZoneOutputEditor({
   const [sonosDevices, setSonosDevices] = React.useState<SonosDevice[] | null>(null);
   const [discoveringSonos, setDiscoveringSonos] = React.useState(false);
   const [sonosError, setSonosError] = React.useState<string | null>(null);
+  const [bluOsDevices, setBluOsDevices] = React.useState<BluOsDevice[] | null>(null);
+  const [discoveringBluOs, setDiscoveringBluOs] = React.useState(false);
+  const [bluOsError, setBluOsError] = React.useState<string | null>(null);
+  const [bluOsManualHost, setBluOsManualHost] = React.useState('');
   const [dlnaDevices, setDlnaDevices] = React.useState<DlnaDevice[] | null>(null);
   const [discoveringDlna, setDiscoveringDlna] = React.useState(false);
   const [dlnaError, setDlnaError] = React.useState<string | null>(null);
@@ -2448,6 +2495,12 @@ function ZoneOutputEditor({
     selectedId === 'sonos'
       ? fieldValues.host || (primary as any)?.host || ''
       : primary?.id === 'sonos'
+        ? (primary as any)?.host ?? ''
+        : '';
+  const activeBluOsHost =
+    selectedId === 'bluos'
+      ? fieldValues.host || (primary as any)?.host || ''
+      : primary?.id === 'bluos'
         ? (primary as any)?.host ?? ''
         : '';
   const activeDlnaHost =
@@ -2525,6 +2578,7 @@ function ZoneOutputEditor({
   const isSqueezelite = selectedDefinition?.id === 'squeezelite';
   const isSnapcast = selectedDefinition?.id === 'snapcast';
   const isSonos = selectedDefinition?.id === 'sonos';
+  const isBluOs = selectedDefinition?.id === 'bluos';
   const isDlna = selectedDefinition?.id === 'dlna';
   const isMusicAssistant = selectedDefinition?.id === 'musicassistant';
   // What the server accepts is wider than what we offer (`flac`/`lossy` are aliases), so read
@@ -2561,6 +2615,12 @@ function ZoneOutputEditor({
       setSonosError(null);
       setDiscoveringSonos(false);
     }
+    if (!isBluOs) {
+      setBluOsDevices(null);
+      setBluOsError(null);
+      setDiscoveringBluOs(false);
+      setBluOsManualHost('');
+    }
     if (!isDlna) {
       setDlnaDevices(null);
       setDlnaError(null);
@@ -2579,7 +2639,7 @@ function ZoneOutputEditor({
       setMaBridges(null);
       setMaSelectedBridgeId('');
     }
-  }, [isAirplay, isGoogleCast, isSendspin, isSqueezelite, isSonos, isDlna, isSnapcast, isMusicAssistant]);
+  }, [isAirplay, isGoogleCast, isSendspin, isSqueezelite, isSonos, isBluOs, isDlna, isSnapcast, isMusicAssistant]);
 
   React.useEffect(() => {
     if (isAirplay && !airplayDevices && !discoveringAirplay) {
@@ -2616,6 +2676,12 @@ function ZoneOutputEditor({
       void handleSonosDiscovery();
     }
   }, [isSonos, sonosDevices, discoveringSonos]);
+
+  React.useEffect(() => {
+    if (isBluOs && !bluOsDevices && !discoveringBluOs) {
+      void handleBluOsDiscovery();
+    }
+  }, [isBluOs, bluOsDevices, discoveringBluOs]);
 
   React.useEffect(() => {
     if (isDlna && !dlnaDevices && !discoveringDlna) {
@@ -2755,6 +2821,15 @@ function ZoneOutputEditor({
       setSonosError(null);
       setDiscoveringSonos(false);
       void handleSonosDiscovery();
+      return;
+    }
+    if (nextId === 'bluos') {
+      onChange(null);
+      setBluOsDevices(null);
+      setBluOsError(null);
+      setDiscoveringBluOs(false);
+      setBluOsManualHost('');
+      void handleBluOsDiscovery();
       return;
     }
     if (nextId === 'dlna') {
@@ -3101,6 +3176,55 @@ function ZoneOutputEditor({
     persist('sonos', next);
   }
 
+  /**
+   * Without a host, the players that advertise themselves over mDNS; with one (typed below the
+   * list), that address alone, read directly. A server on a Docker bridge network sees no mDNS,
+   * so there the typed address is the way in. Either way the player is only read.
+   */
+  async function handleBluOsDiscovery(address?: string): Promise<void> {
+    if (!isBluOs || discoveringBluOs) return;
+    const typed = address?.trim() || undefined;
+    const target = typed ? parseBluOsAddress(typed) : undefined;
+    if (typed && !target) {
+      setBluOsError(t('zones.output.bluosAddressInvalid', { host: typed }));
+      return;
+    }
+    setDiscoveringBluOs(true);
+    setBluOsError(null);
+    try {
+      const devices = await discoverBluOsDevices(target ?? undefined);
+      setBluOsDevices(devices);
+      if (!devices.length) {
+        setBluOsError(typed ? t('zones.output.noBluOsAt', { host: typed }) : t('zones.output.noBluOs'));
+      }
+    } catch (err) {
+      setBluOsDevices([]);
+      setBluOsError(
+        err instanceof Error ? err.message : typeof err === 'string' ? err : t('zones.output.discoveryFailed'),
+      );
+    } finally {
+      setDiscoveringBluOs(false);
+    }
+  }
+
+  /**
+   * Picking a player answers where it is, and nothing else: whether the zone may send it
+   * commands, and up to which volume, are the owner's choices and survive a change of player.
+   */
+  function applyBluOsDevice(device: BluOsDevice): void {
+    if (!selectedId) {
+      setSelectedId('bluos');
+    }
+    const next = {
+      ...fieldValues,
+      host: device.host,
+      // Written only when the player announces a port other than the default.
+      port: device.port && device.port !== BLUOS_DEFAULT_PORT ? String(device.port) : '',
+    };
+    setFieldValues(next);
+    persist('bluos', next);
+  }
+
   async function handleDlnaDiscovery(host?: string): Promise<void> {
     if (!isDlna || discoveringDlna) return;
     setDiscoveringDlna(true);
@@ -3434,6 +3558,7 @@ function ZoneOutputEditor({
     sonos: providerIcon('providers/sonos.svg'),
     dlna: providerIcon('providers/dlna.svg'),
     squeezelite: providerIcon('providers/squeezelite.svg'),
+    bluos: providerIcon('providers/bluos.png'),
   };
 	  const airplayLoaded = airplayDevices !== null;
 	  // A device advertises both _raop._tcp (AirPlay 1) and _airplay._tcp (AirPlay 2);
@@ -3501,6 +3626,8 @@ function ZoneOutputEditor({
 	  const sendspinDeviceItems = sendspinClients ?? [];
 	  const sonosLoaded = sonosDevices !== null;
 	  const sonosDeviceItems = sonosDevices ?? [];
+  const bluOsLoaded = bluOsDevices !== null;
+  const bluOsDeviceItems = bluOsDevices ?? [];
 	  const maPlayersLoaded = maPlayers !== null;
 	  const maPlayerItems = maPlayers ?? [];
 	  const activeMaPlayerId =
@@ -3516,6 +3643,15 @@ function ZoneOutputEditor({
     fieldValues.deviceName ||
     ((primary as any)?.deviceName as string | undefined) ||
     tailLabel(activeSonosHost);
+  // The nodes of a multi-zone player share one address: the port tells them apart.
+  const activeBluOsPort =
+    Number(selectedId === 'bluos' ? fieldValues.port : primary?.id === 'bluos' ? (primary as any)?.port : '') ||
+    BLUOS_DEFAULT_PORT;
+  const isActiveBluOs = (device: BluOsDevice): boolean =>
+    Boolean(activeBluOsHost) && device.host === activeBluOsHost && (device.port || BLUOS_DEFAULT_PORT) === activeBluOsPort;
+  const activeBluOsMatch = bluOsDeviceItems.find(isActiveBluOs);
+  // The address as typed: the last part of an IP address names nothing.
+  const activeBluOsLabel = activeBluOsMatch?.name || activeBluOsHost;
   const dlnaLoaded = dlnaDevices !== null;
   const dlnaDeviceItems = dlnaDevices ?? [];
   const activeDlnaMatch =
@@ -3598,6 +3734,20 @@ function ZoneOutputEditor({
       ]
     : activeSonosHost
       ? [{ device: activeSonosMatch, host: activeSonosHost, active: true }]
+      : [];
+  const bluOsTiles: Array<{ device: BluOsDevice | undefined; host: string; active: boolean }> = bluOsLoaded
+    ? [
+        ...bluOsDeviceItems.map((device) => ({
+          device,
+          host: device.host,
+          active: isActiveBluOs(device),
+        })),
+        ...(!activeBluOsMatch && activeBluOsHost
+          ? [{ device: undefined, host: activeBluOsHost, active: true }]
+          : []),
+      ]
+    : activeBluOsHost
+      ? [{ device: undefined, host: activeBluOsHost, active: true }]
       : [];
   const dlnaTiles = dlnaLoaded
     ? [
@@ -4037,6 +4187,128 @@ function ZoneOutputEditor({
                   ))}
               </div>
             </div>
+          </div>
+        )}
+        {isBluOs && (
+          <div className="zone-output-discovery">
+            <div className="card card--pad-sm zone-output-discovery-panel zone-output-discovery-panel--visible">
+              <div className="zone-output-discovery-panel__header">
+                <div className="zone-output-discovery-panel__title-stack">
+                  <p className="zone-output-discovery-panel__title">{t('zones.output.devices')}</p>
+                  <p className="zone-output-discovery-panel__copy">{t('zones.output.selectDevice')}</p>
+                  <p className="zone-output-discovery-panel__meta">
+                    {discoveredSummary(bluOsLoaded, discoveringBluOs, bluOsDeviceItems.length)}
+                  </p>
+                  <p className="zone-output-discovery-panel__error" aria-live="polite">
+                    {bluOsError || ''}
+                  </p>
+                </div>
+                <div className="zone-output-discovery-panel__controls">
+                  <label className="zone-output-search">
+                    <span className="sr-only">{t('zones.output.filterDevices')}</span>
+                    <input
+                      type="search"
+                      placeholder={t('zones.output.filterPlaceholder')}
+                      value={deviceQuery}
+                      onChange={(event) => setDeviceQuery(event.target.value)}
+                      disabled={saving}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="btn btn--secondary btn--compact"
+                    onClick={() => void handleBluOsDiscovery()}
+                    disabled={saving || discoveringBluOs}
+                  >
+                    {discoveringBluOs ? t('zones.output.refreshing') : t('zones.output.refresh')}
+                  </button>
+                </div>
+              </div>
+              <div className="zone-device-list list-dividers">
+                {bluOsTiles.map((item, index) => {
+                  const device = item.device;
+                  if (!device) {
+                    return (
+                      <Row
+                        key={`bluos-active-${item.host || index}`}
+                        className="zone-device-row is-active zone-device-row--static"
+                        title={<span className="row__name">{activeBluOsLabel}</span>}
+                        subtitle={<span className="row__subtle">{t('zones.output.bluos')}</span>}
+                        actions={<span className="chip chip--sm chip--static is-active">{t('zones.output.active')}</span>}
+                      />
+                    );
+                  }
+                  // The player's name is the title; make, model and address tell two of them apart.
+                  const typeLabel = [
+                    [device.brand, device.model].filter(Boolean).join(' ') || t('zones.output.bluos'),
+                    device.host,
+                    device.groupSecondary ? t('zones.output.bluosGroupSecondary') : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ');
+                  if (!matchesDeviceQuery(device.name, device.brand, device.model, device.host, typeLabel)) {
+                    return null;
+                  }
+                  return (
+                    <Row
+                      key={device.id}
+                      as="button"
+                      type="button"
+                      className={`zone-device-row${item.active ? ' is-active' : ''}`}
+                      onClick={() => applyBluOsDevice(device)}
+                      disabled={saving}
+                      title={<span className="row__name">{device.name || device.host}</span>}
+                      subtitle={<span className="row__subtle">{typeLabel}</span>}
+                      actions={item.active ? <span className="chip chip--sm chip--static is-active">{t('zones.output.active')}</span> : null}
+                    />
+                  );
+                })}
+                {(discoveringBluOs || (!bluOsLoaded && bluOsDeviceItems.length === 0)) &&
+                  Array.from({ length: 3 }).map((_, idx) => (
+                    <Row
+                      key={`bluos-placeholder-${idx}`}
+                      className={`zone-device-row zone-device-row--placeholder${discoveringBluOs ? ' zone-device-row--discovering' : ''}`}
+                      title={<span className="row__name">{t('zones.output.bluosDevice')}</span>}
+                      subtitle={<span className="row__subtle">{t('zones.output.discovering')}</span>}
+                    />
+                  ))}
+              </div>
+            </div>
+            {bluOsLoaded && bluOsDeviceItems.length === 0 && !discoveringBluOs && (
+              <div className="zone-output-manual">
+                <p className="zone-output-manual__eyebrow">{t('zones.output.manualBluOs')}</p>
+                <p className="zone-output-manual__title">{t('zones.output.bluosProbeTitle')}</p>
+                <div className="zone-output-manual__row">
+                  <label className="zone-output-manual__field">
+                    <span>{t('zones.output.bluosAddress')}</span>
+                    <input
+                      type="text"
+                      autoComplete="off"
+                      spellCheck={false}
+                      placeholder={t('zones.output.bluosAddressPlaceholder')}
+                      value={bluOsManualHost}
+                      onChange={(event) => setBluOsManualHost(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' && bluOsManualHost.trim()) {
+                          event.preventDefault();
+                          void handleBluOsDiscovery(bluOsManualHost.trim());
+                        }
+                      }}
+                      disabled={saving}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="btn btn--primary btn--compact"
+                    onClick={() => void handleBluOsDiscovery(bluOsManualHost.trim())}
+                    disabled={saving || discoveringBluOs || !bluOsManualHost.trim()}
+                  >
+                    {t('zones.output.discover')}
+                  </button>
+                </div>
+                <p className="zone-output-manual__hint">{t('zones.output.bluosManualHint')}</p>
+              </div>
+            )}
           </div>
         )}
         {isDlna && (
@@ -6025,6 +6297,7 @@ function resolveZoneStateController(zone: Zone): string {
   const normalized = raw.replace(/[\s_-]+/g, '');
   if (normalized === 'beolink') return 'beolink';
   if (normalized === 'sonos') return 'sonos';
+  if (normalized === 'bluos') return 'bluos';
   if (normalized === 'musicassistant' || normalized === 'ma') return 'musicassistant';
   return 'internal';
 }
@@ -6053,6 +6326,11 @@ function buildNextZoneState(
     delete (next as Record<string, unknown>).ip;
     return next;
   }
+  if (controller === 'bluos') {
+    next.controller = 'bluos';
+    delete (next as Record<string, unknown>).ip;
+    return next;
+  }
   if ((controller === 'beolink' || controller === 'sonos') && outputIp) {
     next.controller = controller;
     delete (next as Record<string, unknown>).ip;
@@ -6068,9 +6346,12 @@ function resolveControllerForTransport(
   currentController: string,
   outputIp: string | null,
 ): string {
+  // A BluOS output brings its controller, and leaving it drops the controller (as the server does).
+  const transportId = transport ? (readStringField(transport as Record<string, unknown>, 'id') ?? '').toLowerCase() : '';
+  if (transportId === 'bluos') return 'bluos';
+  if (currentController === 'bluos') return 'internal';
   if (!outputIp) return 'internal';
-  const id = (readStringField(transport as Record<string, unknown>, 'id') ?? '').toLowerCase();
-  if (id === 'sonos') return 'sonos';
+  if (transportId === 'sonos') return 'sonos';
   if (currentController === 'sonos') return 'internal';
   return currentController;
 }
@@ -6241,6 +6522,10 @@ function describeTransport(config: ZoneTransportConfig | null): string {
     if (host) return normalizeOutputName(host);
     const controlUrl = readStringField(record, 'controlUrl');
     if (controlUrl) return normalizeOutputName(controlUrl);
+  }
+  if (id === 'bluos') {
+    const host = readStringField(record, 'host');
+    if (host) return normalizeOutputName(host);
   }
   if (id === 'musicassistant') {
     const playerName = readStringField(record, 'playerName');

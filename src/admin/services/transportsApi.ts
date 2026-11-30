@@ -203,6 +203,43 @@ export async function discoverSonosDevices(params?: {
   return payload.devices ?? [];
 }
 
+export type BluOsDeviceResponse = {
+  devices?: BluOsDevice[];
+};
+
+export interface BluOsDevice {
+  id: string;
+  name: string;
+  /** What goes in the output's `host`. */
+  host: string;
+  port: number;
+  /** e.g. "NAD"; only when the address was read directly. */
+  brand?: string;
+  /** e.g. "M10v3". */
+  model?: string;
+  firmware?: string;
+  /** Read directly: the player is a secondary in a group, and plays what the group plays. */
+  groupSecondary?: boolean;
+}
+
+/**
+ * BluOS players (Bluesound, NAD, …). Without a host, the players advertised over mDNS; with
+ * one, that address alone, read directly — a check that a typed address answers.
+ */
+export async function discoverBluOsDevices(params?: { host?: string; port?: number }): Promise<BluOsDevice[]> {
+  const search = new URLSearchParams();
+  if (params?.host) search.set('host', params.host);
+  if (typeof params?.port === 'number') search.set('port', String(params.port));
+  const suffix = search.toString();
+  const url = suffix
+    ? `${API_BASE}/transports/bluos/devices?${suffix}`
+    : `${API_BASE}/transports/bluos/devices`;
+  const payload = await requestJson<BluOsDeviceResponse>(url, {
+    errorMessage: 'Failed to discover BluOS players',
+  });
+  return payload.devices ?? [];
+}
+
 export async function discoverSendspinClients(): Promise<SendspinClient[]> {
   const payload = await requestJson<SendspinClientResponse>(`${API_BASE}/transports/sendspin/clients`, {
     errorMessage: 'Failed to discover Sendspin clients',
