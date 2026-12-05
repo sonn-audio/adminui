@@ -1463,6 +1463,8 @@
       "type": "Ausgangstyp",
       "typeDesc": "Festlegen, wo diese Zone abspielen soll.",
       "selectTypePlaceholder": "Ausgangstyp wählen…",
+      "airplayBuffer": "Puffer (ms)",
+      "airplayBufferHint": "Lesepuffer des Geräts. Standard 750; erhöhen (z. B. 1500), wenn dieses Gerät stottert. Bereich 250–5000.",
       "noTransports": "Keine Transporte für diesen Build verfügbar.",
       "filterDevices": "Geräte filtern",
       "filterPlaceholder": "Geräte filtern…",
