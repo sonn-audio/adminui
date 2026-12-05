@@ -440,7 +440,7 @@ export function SpotifyPlayers(): React.ReactElement {
 
           {/* Going back is the point: a new version that will not play in this house should not
               mean waiting for the next one. */}
-          {builds.length > 1 ? (
+          {builds.length > 0 ? (
             <div className="content-toggle-card">
               <div className="content-toggle-card__info">
                 <h3 className="content-toggle-card__title">{t('content.soloist.versions.title')}</h3>
