@@ -4,7 +4,10 @@
   },
   "buildNotice": {
     "title": "Not a release.",
-    "message": "This build is for testing a specific fix or feature. Do not run it on a system you rely on — install a release instead."
+    "message": "This build is rebuilt on every change and can break at any time. Only run it if you've been asked to test a fix.",
+    "betaTitle": "Beta.",
+    "betaMessage": "Meant for trying out new things before they are released. For everyday use, install the stable release (in Docker, the latest image).",
+    "betaDismiss": "Hide"
   },
   "confirm": {
     "eyebrow": "Confirm",

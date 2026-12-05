@@ -4,7 +4,10 @@
   },
   "buildNotice": {
     "title": "Kein Release.",
-    "message": "Dieser Build dient zum Testen einer bestimmten Korrektur oder Funktion. Nutzen Sie ihn nicht auf einem System, auf das Sie angewiesen sind — installieren Sie stattdessen ein Release."
+    "message": "Dieser Build wird bei jeder Änderung neu gebaut und kann jederzeit ausfallen. Nutzen Sie ihn nur, wenn Sie gebeten wurden, eine Korrektur zu testen.",
+    "betaTitle": "Beta.",
+    "betaMessage": "Gedacht zum Ausprobieren neuer Funktionen, bevor sie erscheinen. Für den täglichen Gebrauch installieren Sie das stabile Release (in Docker das Image latest).",
+    "betaDismiss": "Ausblenden"
   },
   "confirm": {
     "eyebrow": "Bestätigen",

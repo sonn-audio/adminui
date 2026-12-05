@@ -64,6 +64,38 @@
   }
 }
 
+/*
+ * A beta is a release somebody chose, so its notice is calmer: the info colour rather than the
+ * warning one, not sticky, and it can be put away until the next beta.
+ */
+.build-notice--beta {
+  position: static;
+  background: color-mix(in srgb, var(--info) 9%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--info) 30%, transparent);
+  color: var(--info-bright);
+}
+
+.build-notice--beta .build-notice__tag {
+  border-color: color-mix(in srgb, var(--info) 40%, transparent);
+  background: color-mix(in srgb, var(--info) 12%, transparent);
+}
+
+.build-notice__dismiss {
+  flex-shrink: 0;
+  padding: 2px 10px;
+  border: 1px solid color-mix(in srgb, var(--info) 40%, transparent);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+
+.build-notice__dismiss:hover {
+  background: color-mix(in srgb, var(--info) 14%, transparent);
+}
+
 /* The warning is the one thing that must not fade in with the rest of the shell. */
 @media (prefers-reduced-motion: reduce) {
   .build-notice {
