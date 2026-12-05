@@ -1,14 +1,24 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  activateSoloistBuild,
   fetchSoloistStatus,
   saveSoloistSettings,
   uploadSoloistBinary,
+  type SoloistBuild,
   type SoloistStatus,
 } from '../services/contentApi';
 
 /** Days left before a build stops working at which the screen starts saying so. */
 const EXPIRY_WARN_DAYS = 21;
+
+/**
+ * Days left on a version held back from updates at which the screen warns.
+ *
+ * Shorter than for a build uploaded by hand, since nothing has to be done: on the day it expires
+ * the server moves to the newest version itself. The warning is so that does not come as a surprise.
+ */
+const PINNED_WARN_DAYS = 14;
 
 /**
  * How often the rooms re-read whether they have been signed in.
@@ -122,6 +132,70 @@ export function SpotifyPlayers(): React.ReactElement {
   // 90 days stopped being anybody's problem — only a machine it has no build for still asks.
   const selfUpdating = status?.autoUpdates === true;
   const lookedAt = status?.build?.checkedAt;
+  // Older servers report no history; they always install new builds.
+  const autoUpdate = status?.autoUpdate !== false;
+  const builds = status?.builds ?? [];
+  const activeBuild = builds.find((build) => build.active);
+  const newerAvailable = autoUpdate ? null : (status?.newerAvailable ?? null);
+  const pinnedDays = activeBuild?.expiresInDays ?? expiresInDays;
+  const pinnedExpiring =
+    selfUpdating &&
+    !autoUpdate &&
+    typeof pinnedDays === 'number' &&
+    pinnedDays >= 0 &&
+    pinnedDays <= PINNED_WARN_DAYS;
+
+  const useVersion = (version: string): void =>
+    void run(() => activateSoloistBuild(version), t('content.soloist.versions.switched', { version }));
+
+  /** What needs saying about the versions even when the section is folded away. */
+  const versionNotices = (
+    <>
+      {newerAvailable ? (
+        <div className="spotify-players__field-row">
+          <p className="content-toggle-card__desc" style={{ flex: 1 }}>
+            {t('content.soloist.versions.newer', { version: newerAvailable })}
+          </p>
+          <button
+            type="button"
+            className="content-btn content-btn--sm"
+            disabled={busy}
+            onClick={() => useVersion(newerAvailable)}
+          >
+            {t('content.soloist.versions.useNewer')}
+          </button>
+        </div>
+      ) : null}
+      {pinnedExpiring ? (
+        <p className="source-card__action-reason is-error">
+          {t('content.soloist.versions.pinnedExpiring', {
+            version: activeBuild?.version ?? status?.binary.version ?? '?',
+            count: pinnedDays,
+          })}
+        </p>
+      ) : null}
+    </>
+  );
+
+  const buildState = (build: SoloistBuild): string => {
+    const parts: string[] = [];
+    if (build.active) {
+      parts.push(t('content.soloist.versions.inUse'));
+    }
+    if (typeof build.expiresInDays === 'number') {
+      parts.push(
+        build.expiresInDays < 0
+          ? t('content.soloist.versions.expired')
+          : build.expiresInDays === 0
+            ? t('content.soloist.versions.expiresToday')
+            : t('content.soloist.versions.expiresIn', { count: build.expiresInDays }),
+      );
+    }
+    if (build.playedAt) {
+      parts.push(t('content.soloist.versions.played', { when: formatWhen(build.playedAt) }));
+    }
+    return parts.join(' · ');
+  };
 
   // Only while it is switched on: what changes on its own is the program, which is only fetched
   // and only matters then.
@@ -174,11 +248,12 @@ export function SpotifyPlayers(): React.ReactElement {
             {t('content.spotify.edit')}
           </button>
         </div>
-        {expiringSoon ? (
+        {expiringSoon && !selfUpdating ? (
           <p className="source-card__action-reason is-error">
             {t('content.soloist.binary.expiring')}
           </p>
         ) : null}
+        {versionNotices}
       </div>
     );
   }
@@ -280,7 +355,11 @@ export function SpotifyPlayers(): React.ReactElement {
               </p>
               {selfUpdating ? (
                 <p className="content-toggle-card__desc">
-                  {t('content.soloist.binary.fetched')}
+                  {autoUpdate
+                    ? t('content.soloist.binary.fetched')
+                    : t('content.soloist.versions.pinned', {
+                        version: status?.binary.version ?? '?',
+                      })}
                   {lookedAt
                     ? ` ${t('content.soloist.binary.checkedAt', { when: formatWhen(lookedAt) })}`
                     : ''}
@@ -340,6 +419,64 @@ export function SpotifyPlayers(): React.ReactElement {
               </button>
             </div>
           </div>
+
+          {/* Only where the server fetches builds itself: by hand, nothing is installed unasked. */}
+          {selfUpdating && status?.autoUpdate !== undefined ? (
+            <div className="content-toggle-card">
+              <div className="content-toggle-card__info">
+                <h3 className="content-toggle-card__title">{t('content.soloist.versions.autoTitle')}</h3>
+                <p className="content-toggle-card__desc">{t('content.soloist.versions.autoDesc')}</p>
+                {versionNotices}
+              </div>
+              <button
+                type="button"
+                className={`content-toggle${autoUpdate ? ' is-on' : ''}`}
+                aria-label={t('content.soloist.versions.autoTitle')}
+                disabled={busy || !status}
+                onClick={() => void run(() => saveSoloistSettings({ autoUpdate: !autoUpdate }))}
+              />
+            </div>
+          ) : null}
+
+          {/* Going back is the point: a new version that will not play in this house should not
+              mean waiting for the next one. */}
+          {builds.length > 1 ? (
+            <div className="content-toggle-card">
+              <div className="content-toggle-card__info">
+                <h3 className="content-toggle-card__title">{t('content.soloist.versions.title')}</h3>
+                <p className="content-toggle-card__desc">{t('content.soloist.versions.desc')}</p>
+                {builds.map((build) => {
+                  const expiredBuild = typeof build.expiresInDays === 'number' && build.expiresInDays < 0;
+                  return (
+                    <div className="content-list-row" key={build.version}>
+                      <div className="content-list-row__main">
+                        <div className="content-list-row__title">{build.version}</div>
+                        <div
+                          className={`content-list-row__sub${
+                            build.active ? ' is-ok' : expiredBuild ? ' is-warn' : ''
+                          }`}
+                        >
+                          {buildState(build)}
+                        </div>
+                      </div>
+                      {build.active || expiredBuild ? null : (
+                        <div className="content-list-row__actions">
+                          <button
+                            type="button"
+                            className="content-btn"
+                            disabled={busy}
+                            onClick={() => useVersion(build.version)}
+                          >
+                            {t('content.soloist.versions.use')}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
 
           {/* Set per room in the Spotify app otherwise, one room at a time, in a screen most
               people never open — so it is asked for here instead. */}

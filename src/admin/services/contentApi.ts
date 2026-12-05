@@ -282,7 +282,32 @@ export type SoloistStatus = {
     expiresAt?: number;
     error?: string;
   };
+  /** Whether a new version is put to use as soon as it is downloaded. Older servers leave it out. */
+  autoUpdate?: boolean;
+  /** The versions on this server, newest first: the one in use and those kept to go back to. */
+  builds?: SoloistBuild[];
+  /** A newer version that waits to be picked because automatic updates are off. */
+  newerAvailable?: string | null;
   accounts: SoloistAccountStatus[];
+};
+
+/**
+ * One Soloist version kept on the server.
+ *
+ * A version, not a download: Spotify publishes the same version again before it expires, and that
+ * only renews it. An older version cannot be renewed, since Spotify serves only its latest.
+ */
+export type SoloistBuild = {
+  version: string;
+  expiresAt: number | null;
+  /** Days left, from its own build stamp. Negative once it has expired. */
+  expiresInDays: number | null;
+  installedAt: number;
+  /** When a track last played on it: a version that has played is one known to work. */
+  playedAt: number | null;
+  active: boolean;
+  /** Newer than the one in use and not expired. */
+  newer: boolean;
 };
 
 export async function fetchSoloistStatus(): Promise<SoloistStatus> {
@@ -325,12 +350,23 @@ export async function fetchSoloistPairing(accountId: string): Promise<SoloistPai
 export async function saveSoloistSettings(payload: {
   apiKey?: string;
   lossless?: boolean;
+  autoUpdate?: boolean;
 }): Promise<SoloistStatus> {
   return requestJson(`${API_BASE}/spotify/soloist/settings`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
     errorMessage: 'Failed to save Soloist settings',
+  });
+}
+
+/** Put a version kept on the server to use. This switches automatic updates off. */
+export async function activateSoloistBuild(version: string): Promise<SoloistStatus> {
+  return requestJson(`${API_BASE}/spotify/soloist/builds/activate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ version }),
+    errorMessage: 'Failed to switch the Soloist version',
   });
 }
 

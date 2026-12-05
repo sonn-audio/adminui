@@ -811,6 +811,25 @@
       "lossless": {
         "title": "Verlustfrei",
         "desc": "In jedem Raum verlustfrei von Spotify anfordern. Aus überlässt es Spotify, das die Bitrate der Verbindung anpasst. Gilt ab dem nächsten Titel."
+      },
+      "versions": {
+        "autoTitle": "Neue Versionen automatisch installieren",
+        "autoDesc": "An: Eine neue Soloist-Version wird verwendet, sobald Spotify sie veröffentlicht. Aus: Sie wird heruntergeladen und wartet hier, bis du sie auswählst.",
+        "pinned": "Automatische Updates sind aus. Version {{version}} bleibt in Gebrauch, bis sie abläuft.",
+        "title": "Versionen auf diesem Server",
+        "desc": "Behalten werden die Version in Gebrauch, die zuletzt gespielte und die zwei neuesten anderen. Spotify veröffentlicht nur seine neueste Version, eine ältere lässt sich also nicht erneuern und läuft irgendwann ab.",
+        "inUse": "In Gebrauch",
+        "played": "Gespielt {{when}}",
+        "expiresIn_one": "Läuft in {{count}} Tag ab",
+        "expiresIn_other": "Läuft in {{count}} Tagen ab",
+        "expiresToday": "Läuft heute ab",
+        "expired": "Abgelaufen",
+        "use": "Diese Version verwenden",
+        "switched": "Version {{version}} ist jetzt in Gebrauch.",
+        "newer": "Version {{version}} ist verfügbar.",
+        "useNewer": "Verwenden",
+        "pinnedExpiring_one": "Version {{version}} läuft morgen ab und lässt sich nicht erneuern. Dann wird die neueste Version verwendet und automatische Updates gehen wieder an.",
+        "pinnedExpiring_other": "Version {{version}} läuft in {{count}} Tagen ab und lässt sich nicht erneuern. An dem Tag wird die neueste Version verwendet und automatische Updates gehen wieder an."
       }
     },
     "players": {

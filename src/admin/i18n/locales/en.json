@@ -811,6 +811,25 @@
       "lossless": {
         "title": "Lossless",
         "desc": "Ask Spotify for lossless in every room. Off leaves it to Spotify, which picks a bitrate to suit the connection. Applies from the next track."
+      },
+      "versions": {
+        "autoTitle": "Install new versions automatically",
+        "autoDesc": "On: a new Soloist version is put to use as soon as Spotify publishes it. Off: it is downloaded and waits here until you pick it.",
+        "pinned": "Automatic updates are off. Version {{version}} stays in use until it expires.",
+        "title": "Versions on this server",
+        "desc": "The version in use, the last one that played and the two newest others are kept. Spotify only publishes its latest version, so an older one can't be renewed and stops working when it expires.",
+        "inUse": "In use",
+        "played": "Played {{when}}",
+        "expiresIn_one": "Expires in {{count}} day",
+        "expiresIn_other": "Expires in {{count}} days",
+        "expiresToday": "Expires today",
+        "expired": "Expired",
+        "use": "Use this version",
+        "switched": "Version {{version}} is in use now.",
+        "newer": "Version {{version}} is available.",
+        "useNewer": "Use it",
+        "pinnedExpiring_one": "Version {{version}} expires tomorrow and can't be renewed. Then the newest version is put to use and automatic updates go back on.",
+        "pinnedExpiring_other": "Version {{version}} expires in {{count}} days and can't be renewed. On that day the newest version is put to use and automatic updates go back on."
       }
     },
     "players": {
