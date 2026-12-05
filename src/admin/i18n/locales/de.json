@@ -810,7 +810,7 @@
       },
       "lossless": {
         "title": "Verlustfrei",
-        "desc": "In jedem Raum verlustfrei von Spotify anfordern. Aus überlässt es Spotify, das die Bitrate der Verbindung anpasst. Gilt ab dem nächsten Titel."
+        "desc": "In jedem Raum verlustfrei von Spotify anfordern. Aus spielt Spotifys Qualität „Sehr hoch“ mit 320 kbit/s. Gilt ab dem nächsten Titel."
       },
       "versions": {
         "autoTitle": "Neue Versionen automatisch installieren",

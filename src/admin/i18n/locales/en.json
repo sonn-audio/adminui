@@ -810,7 +810,7 @@
       },
       "lossless": {
         "title": "Lossless",
-        "desc": "Ask Spotify for lossless in every room. Off leaves it to Spotify, which picks a bitrate to suit the connection. Applies from the next track."
+        "desc": "Ask Spotify for lossless in every room. Off plays Spotify's Very high quality, 320 kbps. Applies from the next track."
       },
       "versions": {
         "autoTitle": "Install new versions automatically",
