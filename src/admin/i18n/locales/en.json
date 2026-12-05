@@ -428,7 +428,7 @@
         "add": "Add line-in",
         "saving": "Saving…",
         "controllableTitle": "This device can be controlled",
-        "controllableHelp": "For gear that takes commands, like a CD player on a MasterLink bus. The server starts it when the source is picked, stops it when the room moves on, and passes remote buttons through. It sends these to the bridge's on_command hook, so the script on that machine decides what each one does to the hardware. Leave off for a turntable or a plain input — nothing will be sent."
+        "controllableHelp": "For gear that takes commands, like a CD player on a MasterLink bus. The server starts it when the source is picked, stops it when the room moves on, and passes remote buttons through. It sends these to the control script on the Sonn Client the input is on, so that script decides what each one does to the hardware. Leave off for a turntable or a plain input — nothing will be sent."
       },
       "feedback": {
         "updateFailedTitle": "Line-in update failed",
@@ -870,7 +870,7 @@
   "login": {
     "eyebrow": "Authentication",
     "title": "Welcome back.",
-    "subtitle": "Sign in with your Miniserver credentials to continue.",
+    "subtitle": "Sign in with your account to continue.",
     "username": "Username",
     "password": "Password",
     "showPassword": "Show password",
@@ -1036,13 +1036,6 @@
       "rowDesc": "Applied to all zones when one track ends and the next begins.",
       "seconds": "seconds",
       "off": "off"
-    },
-    "auth": {
-      "eyebrow": "Security",
-      "title": "Authentication",
-      "desc": "Require a login for the admin interface and the player. Credentials are checked against the Miniserver, so this only applies once paired.",
-      "rowLabel": "Require password",
-      "rowDesc": "When enabled, users must sign in before reaching the admin tabs or the player UI."
     },
     "groups": {
       "rowLabel": "Allow mixed groups",
@@ -1806,7 +1799,7 @@
         "name": "Loxone Audio Server",
         "purpose": "A complete Loxone Audioserver implementation: it integrates fully into your Loxone setup and behaves like the real thing.",
         "waiting": "On — waiting to pair",
-        "hint": "Switch this on under Players, by choosing Loxone integrated."
+        "hint": "Switch this on under Zones, by choosing Loxone integrated."
       },
       "webdav": {
         "name": "Network drive",

@@ -428,7 +428,7 @@
         "add": "Line-in hinzufügen",
         "saving": "Speichern…",
         "controllableTitle": "Dieses Gerät lässt sich steuern",
-        "controllableHelp": "Für Geräte, die Befehle annehmen – etwa ein CD-Player am MasterLink-Bus. Der Server startet es bei Auswahl der Quelle, stoppt es beim Wechsel und leitet Fernbedienungstasten weiter. Er sendet diese an den on_command-Hook der Bridge, das Skript auf jenem Rechner entscheidet also, was damit an der Hardware geschieht. Bei Plattenspielern oder einfachen Eingängen aus lassen – dann wird nichts gesendet."
+        "controllableHelp": "Für Geräte, die Befehle annehmen – etwa ein CD-Player am MasterLink-Bus. Der Server startet es bei Auswahl der Quelle, stoppt es beim Wechsel und leitet Fernbedienungstasten weiter. Er sendet diese an das Steuerskript des Sonn Client, an dem der Eingang hängt; dieses Skript entscheidet also, was damit an der Hardware geschieht. Bei Plattenspielern oder einfachen Eingängen aus lassen – dann wird nichts gesendet."
       },
       "feedback": {
         "updateFailedTitle": "Line-in-Aktualisierung fehlgeschlagen",
@@ -870,7 +870,7 @@
   "login": {
     "eyebrow": "Authentifizierung",
     "title": "Willkommen zurück.",
-    "subtitle": "Mit den Miniserver-Zugangsdaten anmelden, um fortzufahren.",
+    "subtitle": "Zum Fortfahren anmelden.",
     "username": "Benutzername",
     "password": "Passwort",
     "showPassword": "Passwort anzeigen",
@@ -1036,13 +1036,6 @@
       "rowDesc": "Gilt für alle Zonen, wenn ein Titel endet und der nächste beginnt.",
       "seconds": "Sekunden",
       "off": "aus"
-    },
-    "auth": {
-      "eyebrow": "Sicherheit",
-      "title": "Authentifizierung",
-      "desc": "Login für Admin-Oberfläche und Player verlangen. Die Anmeldedaten prüft der Miniserver — wirkt daher erst nach der Kopplung.",
-      "rowLabel": "Passwort verlangen",
-      "rowDesc": "Wenn aktiviert, müssen Benutzer sich anmelden, bevor sie die Admin-Tabs oder die Player-UI erreichen."
     },
     "groups": {
       "rowLabel": "Gemischte Gruppen erlauben",
@@ -1804,7 +1797,7 @@
         "name": "Loxone Audio Server",
         "purpose": "Eine vollwertige Loxone-Audioserver-Implementierung: fügt sich vollständig in dein Loxone-Setup ein und verhält sich wie ein echtes Gerät.",
         "waiting": "An — warte auf Kopplung",
-        "hint": "Einschalten kannst du das unter Player, mit der Option „Loxone integriert“."
+        "hint": "Einschalten kannst du das unter Zonen, mit der Option „Loxone integriert“."
       },
       "webdav": {
         "name": "Netzlaufwerk",
