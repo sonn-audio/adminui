@@ -1190,12 +1190,9 @@
       "serverRestartManualMessage": "Der neue Code ist installiert. Starte den AudioServer-Dienst neu, um ihn zu laden.",
       "serverUpdateFailedTitle": "Server-Update fehlgeschlagen",
       "serverUpdateFailedMessage": "Server konnte nicht aktualisiert werden",
-      "latestDev": "Neueste Dev",
-      "chooseVersion": "Version auswählen",
-      "chooseVersionHint": "Installiert eine bestimmte Version des Server-Kerns, neuer oder älter als die laufende. Eine ältere Version versteht Einstellungen, die eine neuere gespeichert hat, möglicherweise nicht.",
+      "chooseVersionHint": "Jede veröffentlichte Version lässt sich installieren, neuer oder älter. Eine ältere Version versteht Einstellungen, die eine neuere gespeichert hat, möglicherweise nicht.",
       "versionsLoading": "Versionen werden geladen…",
       "versionsUnavailable": "Die Liste der Versionen konnte nicht geladen werden.",
-      "versionPlaceholder": "Version wählen",
       "versionRunning": "läuft",
       "versionBuiltIn": "mitgeliefert",
       "installVersion": "Installieren",
@@ -1212,7 +1209,11 @@
       "needsCoreTitle": "Eine neuere Version ist verfügbar, läuft aber erst ab Server {{version}}. Aktualisieren Sie zuerst den Server-Core und kommen Sie dann hierher zurück.",
       "consoleTooOld": "Dieser Server passt am besten zu Admin UI {{version}} oder neuer. Aktualisieren Sie, um alles nutzen zu können.",
       "playerTooOld": "Dieser Server passt am besten zu Player {{version}} oder neuer. Aktualisieren Sie, um alles nutzen zu können.",
-      "bundleAheadOfCore": "Gebaut für Server {{version}} oder neuer — Teile funktionieren möglicherweise erst nach einem Update des Server-Cores."
+      "bundleAheadOfCore": "Gebaut für Server {{version}} oder neuer — Teile funktionieren möglicherweise erst nach einem Update des Server-Cores.",
+      "otherVersions": "Andere Versionen",
+      "goBack": "Zurück",
+      "retry": "Erneut versuchen",
+      "showAllVersions": "Alle {{count}} Versionen anzeigen"
     },
     "actions": {
       "restartConfirmTitle": "AudioServer neu starten?",

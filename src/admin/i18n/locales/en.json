@@ -1190,12 +1190,9 @@
       "serverRestartManualMessage": "The new code is installed. Restart the AudioServer service to load it.",
       "serverUpdateFailedTitle": "Server update failed",
       "serverUpdateFailedMessage": "Failed to update server",
-      "latestDev": "Latest dev",
-      "chooseVersion": "Choose a version",
-      "chooseVersionHint": "Install one particular version of the server core, newer or older than the one running. An older version may not understand settings a newer one has saved.",
+      "chooseVersionHint": "Any published version can be installed, newer or older. An older version may not understand settings a newer one has saved.",
       "versionsLoading": "Loading versions…",
       "versionsUnavailable": "The list of versions could not be loaded.",
-      "versionPlaceholder": "Select a version",
       "versionRunning": "running",
       "versionBuiltIn": "built in",
       "installVersion": "Install",
@@ -1212,7 +1209,11 @@
       "needsCoreTitle": "A newer version is available, but it only works on server {{version}} or later. Update the server core first, then come back here.",
       "consoleTooOld": "This server works best with Admin UI {{version}} or later. Update to get everything it offers.",
       "playerTooOld": "This server works best with Player {{version}} or later. Update to get everything it offers.",
-      "bundleAheadOfCore": "Built for server {{version}} or later, so parts of it may not work until the server core is updated."
+      "bundleAheadOfCore": "Built for server {{version}} or later, so parts of it may not work until the server core is updated.",
+      "otherVersions": "Other versions",
+      "goBack": "Go back",
+      "retry": "Try again",
+      "showAllVersions": "Show all {{count}} versions"
     },
     "actions": {
       "restartConfirmTitle": "Restart AudioServer?",

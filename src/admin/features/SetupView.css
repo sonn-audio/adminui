@@ -1410,7 +1410,7 @@
 
 .setup-update__row {
   display: grid;
-  grid-template-columns: 110px 1fr;
+  grid-template-columns: 90px minmax(0, 1fr);
   gap: 12px;
   align-items: baseline;
   padding: 6px 0;
@@ -1434,6 +1434,7 @@
   font-size: var(--fs-sm);
   color: var(--text);
   font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .setup-update__value a {
@@ -1470,32 +1471,167 @@
 /* A version an update installed that did not start: said once, under the card's rows. */
 .setup-update__notice {
   margin: 0;
-  padding: 0 14px 12px;
   font-size: var(--fs-xs);
   line-height: 1.4;
-  color: var(--warn, var(--text));
+  color: var(--warn-bright);
 }
 
-/* The version chooser: closed by default, since most visits never need it. */
-.setup-update__versions {
-  border-top: 1px solid var(--border);
-  font-size: var(--fs-xs);
-}
-
-.setup-update__versions > summary {
-  padding: 10px 14px;
+/* The channel a version belongs to, beside its number. */
+.setup-channel {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
   color: var(--text-dim);
+  vertical-align: 1px;
+}
+
+.setup-channel--stable {
+  border-color: var(--border-accent);
+  color: var(--accent-bright);
+}
+
+.setup-channel--dev,
+.setup-channel--testing {
+  border-color: color-mix(in srgb, var(--warn) 30%, transparent);
+  color: var(--warn-bright);
+}
+
+/* Other versions of the core: closed by default, since most visits never need it. */
+.setup-versions {
+  border-top: 1px solid color-mix(in srgb, var(--ink) 6%, transparent);
+  margin-top: 2px;
+}
+
+.setup-versions__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 12px 2px 2px;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-muted);
   cursor: pointer;
 }
 
-.setup-update__versions > .setup-update__hint {
-  margin: 0;
-  padding: 0 14px 10px;
+.setup-versions__toggle:hover {
+  color: var(--text);
 }
 
-.setup-update__versions select {
-  flex: 1 1 220px;
+.setup-versions__chevron {
+  font-size: var(--fs-lg);
+  line-height: 1;
+  transition: transform 0.15s;
+}
+
+.setup-versions__toggle[aria-expanded='true'] .setup-versions__chevron {
+  transform: rotate(90deg);
+}
+
+.setup-versions__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+}
+
+.setup-versions__panel > .setup-update__hint {
+  margin: 0;
+}
+
+.setup-versions__failed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.setup-versions__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setup-version {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 9px 12px;
+  background: color-mix(in srgb, var(--ink) 2%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 6%, transparent);
+  border-radius: var(--radius-md);
+}
+
+.setup-version--running {
+  border-color: var(--border-accent);
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+
+.setup-version__main {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
   min-width: 0;
+}
+
+.setup-version__name {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.setup-version__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: var(--fs-2xs);
+  color: var(--text-dim);
+}
+
+.setup-version__meta .setup-channel {
+  margin-left: 0;
+}
+
+.setup-version__running {
+  font-family: var(--font-mono);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--accent-bright);
+}
+
+.setup-version .setup-btn--small {
+  align-self: center;
+}
+
+.setup-versions__more {
+  align-self: flex-start;
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
 }
 
 .setup-update__components {
