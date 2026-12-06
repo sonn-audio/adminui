@@ -41,6 +41,10 @@ export type StatusResponse = {
   containerized?: boolean;
   // Whether a server-core update will auto-restart (containerized or supervised).
   restartSupervised?: boolean;
+  /** The version the installation was built as, which an in-app update leaves in place. */
+  coreBase?: string | null;
+  /** A version an update installed that did not start, so the server fell back. */
+  coreUpdateFailed?: string | null;
   packages?: Record<string, { installed: string | null; declared: string | null }>;
   player?: WebBundleStatus;
   /**

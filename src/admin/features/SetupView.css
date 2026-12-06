@@ -1467,6 +1467,37 @@
   line-height: 1.4;
 }
 
+/* A version an update installed that did not start: said once, under the card's rows. */
+.setup-update__notice {
+  margin: 0;
+  padding: 0 14px 12px;
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  color: var(--warn, var(--text));
+}
+
+/* The version chooser: closed by default, since most visits never need it. */
+.setup-update__versions {
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-xs);
+}
+
+.setup-update__versions > summary {
+  padding: 10px 14px;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.setup-update__versions > .setup-update__hint {
+  margin: 0;
+  padding: 0 14px 10px;
+}
+
+.setup-update__versions select {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
 .setup-update__components {
   display: flex;
   flex-direction: column;

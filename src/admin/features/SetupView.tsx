@@ -12,6 +12,8 @@ import {
   updateCrossfadeSec,
   updatePlayer,
   updateServer,
+  fetchServerVersions,
+  type ServerVersionList,
   updateGroupsConfig,
 } from '../services/setupApi';
 import { updateContentConfig } from '../services/contentApi';
@@ -195,6 +197,9 @@ export default function SetupView(): JSX.Element {
   const [adminUiUpdateRelease, setAdminUiUpdateRelease] = React.useState<string | null>(null);
   const [serverUpdating, setServerUpdating] = React.useState(false);
   const [serverUpdatedAt, setServerUpdatedAt] = React.useState<string | null>(null);
+  const [serverVersions, setServerVersions] = React.useState<ServerVersionList | null>(null);
+  const [serverVersionsState, setServerVersionsState] = React.useState<'idle' | 'loading' | 'failed'>('idle');
+  const [serverVersionChoice, setServerVersionChoice] = React.useState('');
   const [componentUpdatingByName, setComponentUpdatingByName] = React.useState<Record<string, boolean>>({});
   const [setupTab, setSetupTab] = React.useState<SetupTabKey>('config');
   const { displayed: displayedSetupTab, isLeaving: setupPanelLeaving } = useSubPanelTransition(setupTab, 200);
@@ -439,7 +444,12 @@ export default function SetupView(): JSX.Element {
     coreIsPrerelease && latestCorePrerelease && versionLabel !== '—'
       ? compareSemver(versionLabel, latestCorePrerelease)
       : null;
-  const coreOutdated = coreComparison === -1 || corePrereleaseComparison === -1;
+  // What the server says it would install is the answer when it gives one. The releases
+  // above are what GitHub lists, and on a dev build the offer is neither of them.
+  const coreOffered = latest.coreOffered;
+  const coreOutdated = coreOffered
+    ? versionLabel !== '—' && compareSemver(versionLabel, coreOffered) === -1
+    : coreComparison === -1 || corePrereleaseComparison === -1;
   /*
    * What each bundle is offered, decided the same way the server decides it: the channel
    * comes from the core, and within it the newest release this core satisfies wins. When
@@ -659,22 +669,50 @@ export default function SetupView(): JSX.Element {
     }
   }
 
-  async function handleServerUpdate(): Promise<void> {
+  // Loaded when the chooser is first opened, not with the page: it is the whole list of
+  // published versions, and most visits to this tab never ask for it.
+  async function loadServerVersions(): Promise<void> {
+    if (serverVersionsState === 'loading' || serverVersions) return;
+    setServerVersionsState('loading');
+    try {
+      const list = await fetchServerVersions();
+      setServerVersions(list);
+      setServerVersionsState('idle');
+    } catch {
+      setServerVersionsState('failed');
+    }
+  }
+
+  async function handleServerUpdate(chosenVersion?: string): Promise<void> {
     if (serverUpdating) return;
 
-    // Mirror the channel the UI already resolved: a prerelease install targets the
-    // latest pre, otherwise the latest stable. The backend re-resolves when no tag
-    // is given, so an unknown target simply falls through to channel detection.
-    const target = coreIsPrerelease ? latestCorePrerelease : latestCoreRelease;
+    // The version the server offers this install, or the one picked from the list. Older
+    // servers offer nothing, and there the channel the UI resolved stands in: a prerelease
+    // install targets the latest pre, otherwise the latest stable. The backend re-resolves
+    // when no tag is given, so an unknown target simply falls through to channel detection.
+    const target =
+      chosenVersion ?? coreOffered ?? (coreIsPrerelease ? latestCorePrerelease : latestCoreRelease);
     const releaseTag = target ? `v${target}` : undefined;
-    const ok = await confirm({
-      title: t('setup.updates.serverUpdateConfirm'),
-      message: restartSupervised
-        ? t('setup.updates.serverUpdateMessageAuto', { release: releaseTag ? ` (${releaseTag})` : '' })
-        : t('setup.updates.serverUpdateMessageManual', { release: releaseTag ? ` (${releaseTag})` : '' }),
-      confirmLabel: t('setup.updates.uiUpdateOk'),
-      cancelLabel: t('setup.updates.uiUpdateCancel'),
-    });
+    const goesBack = Boolean(
+      chosenVersion && versionLabel !== '—' && compareSemver(chosenVersion, versionLabel) === -1,
+    );
+    const ok = await confirm(
+      goesBack
+        ? {
+            title: t('setup.updates.serverGoBackConfirm', { version: chosenVersion }),
+            message: t('setup.updates.serverGoBackMessage', { version: chosenVersion, running: versionLabel }),
+            confirmLabel: t('setup.updates.installVersion'),
+            cancelLabel: t('setup.updates.uiUpdateCancel'),
+          }
+        : {
+            title: t('setup.updates.serverUpdateConfirm'),
+            message: restartSupervised
+              ? t('setup.updates.serverUpdateMessageAuto', { release: releaseTag ? ` (${releaseTag})` : '' })
+              : t('setup.updates.serverUpdateMessageManual', { release: releaseTag ? ` (${releaseTag})` : '' }),
+            confirmLabel: t('setup.updates.uiUpdateOk'),
+            cancelLabel: t('setup.updates.uiUpdateCancel'),
+          },
+    );
     if (!ok) return;
 
     setServerUpdating(true);
@@ -2016,6 +2054,12 @@ export default function SetupView(): JSX.Element {
                       )}
                     </span>
                   </div>
+                  {latest.coreChannel === 'dev' ? (
+                    <div className="setup-update__row">
+                      <span className="setup-update__label">{t('setup.updates.latestDev')}</span>
+                      <span className="setup-update__value">{coreOffered ? `v${coreOffered}` : '—'}</span>
+                    </div>
+                  ) : null}
                   {coreIsPrerelease || !latestCoreRelease ? (
                     <div className="setup-update__row">
                       <span className="setup-update__label">{t('setup.updates.latestPre')}</span>
@@ -2061,6 +2105,66 @@ export default function SetupView(): JSX.Element {
                     <span className="setup-update__hint">{coreUpdateHint}</span>
                   </div>
                 ) : null}
+                {status?.coreUpdateFailed ? (
+                  <p className="setup-update__notice" role="status">
+                    {t('setup.updates.coreUpdateFailed', {
+                      version: status.coreUpdateFailed,
+                      running: versionLabel,
+                    })}
+                  </p>
+                ) : null}
+                <details
+                  className="setup-update__versions"
+                  onToggle={(event) => {
+                    if (event.currentTarget.open) void loadServerVersions();
+                  }}
+                >
+                  <summary>{t('setup.updates.chooseVersion')}</summary>
+                  <p className="setup-update__hint">{t('setup.updates.chooseVersionHint')}</p>
+                  {serverVersionsState === 'loading' ? (
+                    <p className="setup-update__hint">{t('setup.updates.versionsLoading')}</p>
+                  ) : serverVersionsState === 'failed' || !serverVersions ? (
+                    serverVersionsState === 'failed' ? (
+                      <p className="setup-update__hint">{t('setup.updates.versionsUnavailable')}</p>
+                    ) : null
+                  ) : (
+                    <div className="setup-update__foot setup-update__foot--actions">
+                      <select
+                        className="setup-tts-field"
+                        aria-label={t('setup.updates.chooseVersion')}
+                        value={serverVersionChoice}
+                        onChange={(event) => setServerVersionChoice(event.target.value)}
+                      >
+                        <option value="">{t('setup.updates.versionPlaceholder')}</option>
+                        {serverVersions.versions.map((entry) => {
+                          const notes = [
+                            entry.channel !== 'stable' ? entry.channel : null,
+                            entry.publishedAt ? new Date(entry.publishedAt).toLocaleDateString() : null,
+                            entry.version === serverVersions.running ? t('setup.updates.versionRunning') : null,
+                            entry.version === serverVersions.base ? t('setup.updates.versionBuiltIn') : null,
+                          ].filter(Boolean);
+                          return (
+                            <option
+                              key={entry.version}
+                              value={entry.version}
+                              disabled={entry.version === serverVersions.running}
+                            >
+                              {notes.length ? `${entry.version} (${notes.join(', ')})` : entry.version}
+                            </option>
+                          );
+                        })}
+                      </select>
+                      <button
+                        type="button"
+                        className="setup-btn"
+                        onClick={() => void handleServerUpdate(serverVersionChoice)}
+                        disabled={!serverVersionChoice || serverUpdating}
+                      >
+                        {serverUpdating ? t('setup.updates.updating') : t('setup.updates.installVersion')}
+                      </button>
+                    </div>
+                  )}
+                </details>
               </article>
 
               {/* Web apps (Admin UI + Player) */}

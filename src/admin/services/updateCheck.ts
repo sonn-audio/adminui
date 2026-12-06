@@ -24,6 +24,13 @@ export type LatestVersions = {
   sonnClient: string | null;
   components: Record<string, string>;
   componentDescriptions: Record<string, string>;
+  /**
+   * The core version the server would install if asked to update now, and the channel that
+   * makes it so. The server decides this, because it is the one that acts on it; `core` and
+   * `corePrerelease` only say what was released, which on a dev build is neither.
+   */
+  coreOffered: string | null;
+  coreChannel: string | null;
 };
 
 export const EMPTY_LATEST: LatestVersions = {
@@ -40,6 +47,8 @@ export const EMPTY_LATEST: LatestVersions = {
   sonnClient: null,
   components: {},
   componentDescriptions: {},
+  coreOffered: null,
+  coreChannel: null,
 };
 
 // The cached result seeds instant display on load; freshness is governed by the
@@ -244,7 +253,9 @@ export function computeHasUpdates(
     coreIsPrerelease && latest.corePrerelease && version
       ? compareSemver(version, latest.corePrerelease)
       : null;
-  const coreOutdated = coreComparison === -1 || corePrereleaseComparison === -1;
+  const coreOutdated = latest.coreOffered
+    ? Boolean(version) && compareSemver(version, latest.coreOffered) === -1
+    : coreComparison === -1 || corePrereleaseComparison === -1;
   // A bundle that cannot be installed until the core moves is not an update anyone can act
   // on, and counting it here would leave the chip in the shell permanently lit for a button
   // that refuses. The core's own row is already telling that story.

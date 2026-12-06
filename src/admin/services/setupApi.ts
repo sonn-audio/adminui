@@ -155,16 +155,37 @@ type ServerUpdateResponse = {
   error?: string;
 };
 
-// Updates the server core (dist/) in place. The backend resolves the release
-// channel (stable/beta) from the running version when no tag is given, then
-// swaps dist/, resyncs deps if the lockfile changed, and — when supervised —
-// restarts itself. willRestart says whether the restart is automatic.
+// Installs a version of the server core: a version or release tag as given, or the
+// newest on the installation's channel when none is. The server installs it beside
+// the running one and — when supervised — restarts itself into it. willRestart
+// says whether the restart is automatic.
 export async function updateServer(release?: string): Promise<ServerUpdateResponse> {
   return requestJson(`${API_BASE}/server/update`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: release ? JSON.stringify({ release }) : undefined,
     errorMessage: 'Failed to update server',
+  });
+}
+
+export type ServerVersionEntry = {
+  version: string;
+  channel: 'dev' | 'testing' | 'beta' | 'stable';
+  publishedAt: string | null;
+};
+
+export type ServerVersionList = {
+  running: string;
+  /** The version the installation was built as; going back to it installs nothing. */
+  base: string | null;
+  channel: string;
+  versions: ServerVersionEntry[];
+};
+
+/** The core versions that can be installed, newest first. */
+export async function fetchServerVersions(): Promise<ServerVersionList> {
+  return requestJson(`${API_BASE}/server/versions`, {
+    errorMessage: 'Failed to load server versions',
   });
 }
 
