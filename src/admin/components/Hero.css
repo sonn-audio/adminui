@@ -286,7 +286,8 @@ body.is-unpaired .diag-strip {
   position: relative;
   overflow: hidden;
   white-space: nowrap;
-  max-width: 200px;
+  /* A ceiling for the reveal animation, not a limit: wide enough for a dev version. */
+  max-width: 320px;
   transition:
     max-width 0.65s var(--spring) 0.4s,
     padding 0.65s var(--spring) 0.4s,
