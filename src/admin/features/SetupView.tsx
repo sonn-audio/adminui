@@ -488,9 +488,6 @@ export default function SetupView(): JSX.Element {
   const coreUpdateHint = restartSupervised
     ? t('setup.updates.coreUpdateAuto')
     : t('setup.updates.coreUpdateManual');
-  const componentUpdateHint = isContainerized
-    ? t('setup.updates.componentDocker')
-    : t('setup.updates.componentStandalone');
   const coreComparison =
     latestCoreRelease && versionLabel !== '—' ? compareSemver(versionLabel, latestCoreRelease) : null;
   const coreIsPrerelease = typeof versionLabel === 'string' && versionLabel.includes('-');
@@ -2420,7 +2417,6 @@ export default function SetupView(): JSX.Element {
                         </li>
                       ))}
                     </ul>
-                    <p className="setup-update__hint">{componentUpdateHint}</p>
                   </>
                 ),
               })}

@@ -1167,8 +1167,6 @@
       "coreUpgradeStandalone": "Upgrade by pulling latest code (git) and restarting the service.",
       "coreUpdateAuto": "Downloads and applies the update, then restarts automatically.",
       "coreUpdateManual": "Downloads and applies the update; restart the service afterwards to load it.",
-      "componentDocker": "Component updates ship with the Docker image.",
-      "componentStandalone": "Component updates come from your local install; update code and restart.",
       "checkSkippedTitle": "Update check skipped",
       "checkSkippedMessage": "Unable to reach update sources (offline or blocked).",
       "uiUpdateConfirm": "Update Admin UI?",

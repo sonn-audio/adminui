@@ -1167,8 +1167,6 @@
       "coreUpgradeStandalone": "Upgrade per Git-Pull und Dienstneustart.",
       "coreUpdateAuto": "Lädt das Update herunter, wendet es an und startet danach automatisch neu.",
       "coreUpdateManual": "Lädt das Update herunter und wendet es an; Dienst danach neu starten, um es zu laden.",
-      "componentDocker": "Komponenten-Updates kommen mit dem Docker-Image.",
-      "componentStandalone": "Komponenten-Updates stammen aus der lokalen Installation; Code aktualisieren und neu starten.",
       "checkSkippedTitle": "Update-Prüfung übersprungen",
       "checkSkippedMessage": "Update-Quellen sind nicht erreichbar (offline oder blockiert).",
       "uiUpdateConfirm": "Admin-UI aktualisieren?",
