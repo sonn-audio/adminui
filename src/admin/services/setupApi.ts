@@ -179,6 +179,9 @@ export type ServerVersionList = {
   /** The version the installation was built as; going back to it installs nothing. */
   base: string | null;
   channel: string;
+  /** The registry's dist-tags. `dev` names the newest dev build, also on an installation
+   *  whose list leaves dev builds out. */
+  tags?: { latest?: string; beta?: string; dev?: string };
   versions: ServerVersionEntry[];
 };
 

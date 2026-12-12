@@ -170,6 +170,27 @@ function buildTtsDraft(config: RootConfig | undefined): TtsDraft {
 /** Versions listed before "show all": the ones anybody is likely to want. */
 const VERSIONS_SHOWN = 6;
 
+// The opt-in for dev builds in the core version list, kept per browser. Off unless chosen:
+// dev is for whoever was asked to test a fix, not something to come across.
+const SHOW_DEV_BUILDS_KEY = 'sonn.admin.showDevBuilds';
+
+function readShowDevBuilds(): boolean {
+  try {
+    return window.localStorage.getItem(SHOW_DEV_BUILDS_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeShowDevBuilds(on: boolean): void {
+  try {
+    if (on) window.localStorage.setItem(SHOW_DEV_BUILDS_KEY, '1');
+    else window.localStorage.removeItem(SHOW_DEV_BUILDS_KEY);
+  } catch {
+    // A browser that keeps nothing still gets the list it asked for this time.
+  }
+}
+
 export default function SetupView(): JSX.Element {
   const { t } = useTranslation();
   const [data, setData] = React.useState<SetupConfig | null>(null);
@@ -212,6 +233,24 @@ export default function SetupView(): JSX.Element {
   const [serverVersionsState, setServerVersionsState] = React.useState<'idle' | 'loading' | 'failed'>('idle');
   const [serverVersionsOpen, setServerVersionsOpen] = React.useState(false);
   const [serverVersionsAll, setServerVersionsAll] = React.useState(false);
+  const [showDevBuilds, setShowDevBuilds] = React.useState(readShowDevBuilds);
+  // The server lists dev builds only on an installation that follows dev, but names the newest
+  // one in its tags. The opt-in adds that one, which is the build a fix is tested on.
+  const listedVersions = React.useMemo(() => {
+    if (!serverVersions) return [];
+    const dev = serverVersions.tags?.dev;
+    if (
+      !showDevBuilds ||
+      serverVersions.channel === 'dev' ||
+      !dev ||
+      serverVersions.versions.some((entry) => entry.version === dev)
+    ) {
+      return serverVersions.versions;
+    }
+    return [...serverVersions.versions, { version: dev, channel: 'dev' as const, publishedAt: null }].sort(
+      (a, b) => compareSemver(b.version, a.version),
+    );
+  }, [serverVersions, showDevBuilds]);
   const [componentUpdatingByName, setComponentUpdatingByName] = React.useState<Record<string, boolean>>({});
   const [setupTab, setSetupTab] = React.useState<SetupTabKey>('config');
   const { displayed: displayedSetupTab, isLeaving: setupPanelLeaving } = useSubPanelTransition(setupTab, 200);
@@ -715,13 +754,13 @@ export default function SetupView(): JSX.Element {
       chosenVersion ?? coreOffered ?? (coreIsPrerelease ? latestCorePrerelease : latestCoreRelease);
     const releaseTag = target ? `v${target}` : undefined;
     const chosenEntry = chosenVersion
-      ? serverVersions?.versions.find((entry) => entry.version === chosenVersion)
+      ? listedVersions.find((entry) => entry.version === chosenVersion)
       : undefined;
     const goesBack = Boolean(
       chosenVersion &&
         versionLabel !== '—' &&
         (chosenEntry && serverVersions
-          ? isOlderCore(chosenEntry, serverVersions.running, serverVersions.versions)
+          ? isOlderCore(chosenEntry, serverVersions.running, listedVersions)
           : compareSemver(chosenVersion, versionLabel) === -1),
     );
     // A beta or dev build picked from the list on a steadier channel says so first: it can be
@@ -2198,6 +2237,27 @@ export default function SetupView(): JSX.Element {
                   {serverVersionsOpen ? (
                     <div className="setup-versions__panel">
                       <p className="setup-update__hint">{t('setup.updates.chooseVersionHint')}</p>
+                      {serverVersions && serverVersions.channel !== 'dev' ? (
+                        <div className="setup-row">
+                          <div className="setup-row__info">
+                            <div className="setup-row__label">{t('setup.updates.showDevBuilds')}</div>
+                            <div className="setup-row__desc">{t('setup.updates.showDevBuildsDesc')}</div>
+                          </div>
+                          <div className="setup-row__control">
+                            <button
+                              type="button"
+                              className={`setup-toggle${showDevBuilds ? ' is-on' : ''}`}
+                              aria-label={t('setup.updates.showDevBuilds')}
+                              aria-pressed={showDevBuilds}
+                              onClick={() => {
+                                const next = !showDevBuilds;
+                                setShowDevBuilds(next);
+                                writeShowDevBuilds(next);
+                              }}
+                            />
+                          </div>
+                        </div>
+                      ) : null}
                       {serverVersionsState === 'loading' ? (
                         <p className="setup-update__hint">{t('setup.updates.versionsLoading')}</p>
                       ) : serverVersionsState === 'failed' ? (
@@ -2215,11 +2275,11 @@ export default function SetupView(): JSX.Element {
                         <>
                           <ul className="setup-versions__list">
                             {(serverVersionsAll
-                              ? serverVersions.versions
-                              : serverVersions.versions.slice(0, VERSIONS_SHOWN)
+                              ? listedVersions
+                              : listedVersions.slice(0, VERSIONS_SHOWN)
                             ).map((entry) => {
                               const isRunning = entry.version === serverVersions.running;
-                              const isOlder = isOlderCore(entry, serverVersions.running, serverVersions.versions);
+                              const isOlder = isOlderCore(entry, serverVersions.running, listedVersions);
                               const meta = [
                                 entry.publishedAt
                                   ? new Date(entry.publishedAt).toLocaleString(undefined, {
@@ -2259,13 +2319,13 @@ export default function SetupView(): JSX.Element {
                               );
                             })}
                           </ul>
-                          {!serverVersionsAll && serverVersions.versions.length > VERSIONS_SHOWN ? (
+                          {!serverVersionsAll && listedVersions.length > VERSIONS_SHOWN ? (
                             <button
                               type="button"
                               className="setup-versions__more"
                               onClick={() => setServerVersionsAll(true)}
                             >
-                              {t('setup.updates.showAllVersions', { count: serverVersions.versions.length })}
+                              {t('setup.updates.showAllVersions', { count: listedVersions.length })}
                             </button>
                           ) : null}
                         </>

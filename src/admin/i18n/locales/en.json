@@ -1195,6 +1195,8 @@
       "serverUpdateFailedTitle": "Server update failed",
       "serverUpdateFailedMessage": "Failed to update server",
       "chooseVersionHint": "Any published version can be installed, newer or older. An older version may not understand settings a newer one has saved.",
+      "showDevBuilds": "Show dev builds",
+      "showDevBuildsDesc": "Builds of every change, for testing a fix when asked to. Not for everyday use.",
       "versionsLoading": "Loading versions…",
       "versionsUnavailable": "The list of versions could not be loaded.",
       "versionRunning": "running",
