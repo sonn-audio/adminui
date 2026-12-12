@@ -2,6 +2,8 @@ import React, { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import './BuildChannelNotice.css';
 import type { StatusResponse } from '../types/api';
+import { isDevVersion } from '../services/updateCheck';
+import { useUpdateCheck } from './UpdateCheckContext';
 
 /** Where a beta notice put away is remembered, per version: the next beta shows it again. */
 const BETA_DISMISSED_KEY = 'sonn.admin.betaNotice.dismissed';
@@ -65,7 +67,10 @@ const WarnIcon = (): JSX.Element => (
  * release to point to.
  *
  * Driven by the server's declared build channel rather than by the shape of the version string,
- * so a stable release can never be mistaken for a dev build or the other way round.
+ * so a stable release can never be mistaken for a dev build or the other way round. One
+ * exception: a server that says dev while its version is not a dev build is a checkout of the dev
+ * branch carrying a release's number. Unless dev builds are switched on, it is taken for that
+ * release, as the Updates tab takes it. A real dev build keeps the warning whatever is chosen.
  */
 export default function BuildChannelNotice({
   apiStatus,
@@ -73,8 +78,15 @@ export default function BuildChannelNotice({
   apiStatus?: StatusResponse | null;
 }): JSX.Element | null {
   const { t } = useTranslation();
-  const channel = apiStatus?.buildChannel;
+  const { devBuilds } = useUpdateCheck();
   const version = apiStatus?.version;
+  const declared = apiStatus?.buildChannel;
+  const channel =
+    (declared === 'dev' || declared === 'testing') && version && !isDevVersion(version) && !devBuilds
+      ? version.includes('-')
+        ? 'beta'
+        : 'stable'
+      : declared;
   const [dismissed, setDismissed] = React.useState<string | null>(() => readDismissed());
 
   // Absent while the first status request is still in flight. Staying quiet until
