@@ -117,6 +117,28 @@ export function compareSemver(current: string, latest: string): -1 | 0 | 1 {
   return comparePrerelease(currentNorm.prerelease, latestNorm.prerelease);
 }
 
+type DatedVersion = { version: string; channel: string; publishedAt: string | null };
+
+/**
+ * Whether installing `candidate` goes back from the running core.
+ *
+ * Semver puts every `4.0.0-dev.*` above every `4.0.0-beta.*`, because `dev` sorts after `beta`,
+ * so a beta published after the running dev build would read as older. Between a dev build and
+ * anything else the publish dates decide. Otherwise semver does, which keeps a 4.0.1 published
+ * after a 4.1.0 beta older than that beta.
+ */
+export function isOlderCore(candidate: DatedVersion, running: string, versions: DatedVersion[]): boolean {
+  const current = versions.find((entry) => entry.version === running);
+  if (current && (candidate.channel === 'dev') !== (current.channel === 'dev')) {
+    const candidateTime = candidate.publishedAt ? Date.parse(candidate.publishedAt) : NaN;
+    const currentTime = current.publishedAt ? Date.parse(current.publishedAt) : NaN;
+    if (Number.isFinite(candidateTime) && Number.isFinite(currentTime)) {
+      return candidateTime < currentTime;
+    }
+  }
+  return compareSemver(candidate.version, running) === -1;
+}
+
 /**
  * Whether a core is at least a stated minimum.
  *

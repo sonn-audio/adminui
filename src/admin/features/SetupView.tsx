@@ -21,7 +21,14 @@ import { uploadEventSound } from '../services/eventSoundsApi';
 import { usePolling } from '../hooks/usePolling';
 import { useGlobalAlert } from '../components/GlobalAlert';
 import { useUpdateCheck } from '../components/UpdateCheckContext';
-import { componentPackageNames, compareSemver, normalizeTag, satisfiesMin, webAppTrack } from '../services/updateCheck';
+import {
+  componentPackageNames,
+  compareSemver,
+  isOlderCore,
+  normalizeTag,
+  satisfiesMin,
+  webAppTrack,
+} from '../services/updateCheck';
 import SubTabs from '../components/SubTabs';
 import SonnClientsSection from './SonnClientsSection';
 import { SubPanel, useSubPanelTransition } from '../components/SubPanel';
@@ -706,8 +713,15 @@ export default function SetupView(): JSX.Element {
     const target =
       chosenVersion ?? coreOffered ?? (coreIsPrerelease ? latestCorePrerelease : latestCoreRelease);
     const releaseTag = target ? `v${target}` : undefined;
+    const chosenEntry = chosenVersion
+      ? serverVersions?.versions.find((entry) => entry.version === chosenVersion)
+      : undefined;
     const goesBack = Boolean(
-      chosenVersion && versionLabel !== '—' && compareSemver(chosenVersion, versionLabel) === -1,
+      chosenVersion &&
+        versionLabel !== '—' &&
+        (chosenEntry && serverVersions
+          ? isOlderCore(chosenEntry, serverVersions.running, serverVersions.versions)
+          : compareSemver(chosenVersion, versionLabel) === -1),
     );
     const ok = await confirm(
       goesBack
@@ -2190,7 +2204,7 @@ export default function SetupView(): JSX.Element {
                               : serverVersions.versions.slice(0, VERSIONS_SHOWN)
                             ).map((entry) => {
                               const isRunning = entry.version === serverVersions.running;
-                              const isOlder = compareSemver(entry.version, serverVersions.running) === -1;
+                              const isOlder = isOlderCore(entry, serverVersions.running, serverVersions.versions);
                               const meta = [
                                 entry.publishedAt
                                   ? new Date(entry.publishedAt).toLocaleString(undefined, {
