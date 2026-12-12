@@ -690,14 +690,35 @@ export default function SonnClientsSection(): JSX.Element {
         <>
           {/* The whole fleet in one line: how many there are, what they run, and the one action
               that applies to all of them at once. */}
-          <section className={`sonn-fleet${updateTarget ? ' sonn-fleet--update' : ''}`}>
-            <div className="sonn-fleet__main">
-              <span className="sonn-fleet__title">
+          <section
+            className={`setup-section setup-upd-hero setup-upd-hero--${
+              updateTarget || onlineCount < devices.length ? 'warn' : 'ok'
+            }`}
+          >
+            <span className="setup-upd-hero__icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                {updateTarget ? (
+                  <>
+                    <line x1="12" y1="19" x2="12" y2="5" />
+                    <polyline points="5 12 12 5 19 12" />
+                  </>
+                ) : onlineCount < devices.length ? (
+                  <>
+                    <line x1="12" y1="7" x2="12" y2="13" />
+                    <line x1="12" y1="17" x2="12.01" y2="17" />
+                  </>
+                ) : (
+                  <polyline points="20 6 9 17 4 12" />
+                )}
+              </svg>
+            </span>
+            <div className="setup-upd-hero__text">
+              <h2 className="setup-upd-hero__title">
                 {updateTarget
                   ? t('sonnClients.version.available', { version: updateTarget })
                   : t('sonnClients.fleet.title', { count: devices.length })}
-              </span>
-              <span className="sonn-fleet__desc">
+              </h2>
+              <p className="setup-upd-hero__sub">
                 {updateTarget
                   ? t('sonnClients.version.hint')
                   : t('sonnClients.fleet.desc', {
@@ -708,21 +729,20 @@ export default function SonnClientsSection(): JSX.Element {
                           ? `${oldestRunning}–${newestRunning}`
                           : (oldestRunning ?? '—'),
                     })}
-              </span>
+              </p>
             </div>
             {/* Adding a device lives on the dashed tile below and nowhere else: two buttons for one
                 thing, a hand's width apart, only makes someone wonder what the difference is. */}
             {updateTarget ? (
-              <div className="sonn-fleet__actions">
-                <button
-                  type="button"
-                  className="setup-btn setup-btn--primary"
-                  disabled={publishing}
-                  onClick={() => void publishVersion(updateTarget)}
-                >
-                  {publishing ? t('sonnClients.version.publishing') : t('sonnClients.version.publish')}
-                </button>
-              </div>
+              <button
+                type="button"
+                className="setup-btn setup-btn--primary"
+                disabled={publishing}
+                onClick={() => void publishVersion(updateTarget)}
+              >
+                {publishing ? <span className="setup-upd-spinner" aria-hidden="true" /> : null}
+                {publishing ? t('sonnClients.version.publishing') : t('sonnClients.version.publish')}
+              </button>
             ) : null}
           </section>
 

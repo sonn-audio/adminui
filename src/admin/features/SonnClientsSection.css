@@ -13,51 +13,12 @@
   gap: 16px;
 }
 
-/* ---- Fleet strip: the whole installation in one line ---- */
-
-.sonn-fleet {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-  padding: 14px 18px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--ink) 1.5%, transparent);
-}
-
-.sonn-fleet--update {
-  border-color: var(--border-accent);
-  background: color-mix(in srgb, var(--accent) 4%, transparent);
-}
-
-/* A basis rather than `flex: 1`: the actions wrap internally, so their min-content width is one
-   button — which let them keep the line on a phone and squeeze this column to one word per line. */
-.sonn-fleet__main {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-  flex: 1 1 260px;
-}
-
-.sonn-fleet__title {
-  font-size: var(--fs-md);
-  font-weight: 600;
-  color: var(--text);
-}
+/* The line under a dialog's title; the fleet summary itself is the shared summary block. */
 
 .sonn-fleet__desc {
   font-size: var(--fs-xs);
   color: var(--text-muted);
   line-height: 1.45;
-}
-
-.sonn-fleet__actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
 }
 
 /* ---- Tile grid ---- */
