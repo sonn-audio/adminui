@@ -159,7 +159,7 @@
   letter-spacing: inherit;
   text-transform: inherit;
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   border: 1px solid color-mix(in srgb, var(--danger) 40%, var(--border));
   background: transparent;
   color: var(--danger);
