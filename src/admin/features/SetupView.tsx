@@ -842,7 +842,10 @@ export default function SetupView(): JSX.Element {
 
     const ok = await confirm({
       title: t('setup.updates.componentUpdateConfirm'),
-      message: t('setup.updates.componentUpdateMessage', { name, version: latest }),
+      message: t(
+        restartSupervised ? 'setup.updates.componentUpdateMessageAuto' : 'setup.updates.componentUpdateMessage',
+        { name, version: latest },
+      ),
       confirmLabel: t('setup.updates.update'),
       cancelLabel: t('setup.updates.uiUpdateCancel'),
     });
@@ -854,10 +857,18 @@ export default function SetupView(): JSX.Element {
       await pollStatus();
       const installedVersion = result.installed ?? latest;
       if (installedVersion) patchComponentLatest(name, installedVersion);
+      // A package the server has loaded stays loaded until the process starts again: the server
+      // restarts itself where something brings it back, and otherwise the user has to.
+      const version = result.installed ? `v${result.installed}` : t('setup.updates.updated');
+      const key = result.willRestart
+        ? 'setup.updates.componentRestartingMessage'
+        : result.restartRequired === false
+          ? 'setup.updates.componentUpdatedMessage'
+          : 'setup.updates.componentRestartManualMessage';
       pushAlert({
-        tone: 'success',
+        tone: result.willRestart || result.restartRequired === false ? 'success' : 'warn',
         title: t('setup.updates.componentUpdatedTitle'),
-        message: t('setup.updates.componentUpdatedMessage', { name, version: result.installed ? `v${result.installed}` : t('setup.updates.updated') }),
+        message: t(key, { name, version }),
       });
     } catch (err) {
       pushAlert({

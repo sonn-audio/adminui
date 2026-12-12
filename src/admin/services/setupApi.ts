@@ -197,6 +197,9 @@ type ComponentUpdateResponse = {
   declared: string | null;
   updatedAt?: string;
   error?: string;
+  /** Absent from servers that predate it: those never restart for a component. */
+  restartRequired?: boolean;
+  willRestart?: boolean;
 };
 
 export async function updateComponentPackage(name: string, version?: string): Promise<ComponentUpdateResponse> {
