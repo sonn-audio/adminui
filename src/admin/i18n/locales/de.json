@@ -1202,6 +1202,8 @@
       "installVersion": "Installieren",
       "serverGoBackConfirm": "Zurück zu {{version}}?",
       "serverGoBackMessage": "{{version}} ist älter als die laufende {{running}}. Einstellungen, die die neuere Version gespeichert hat, versteht die ältere möglicherweise nicht. Der AudioServer startet mit ihr neu, Streams brechen kurz ab.",
+      "serverChannelBeta": "{{version}} ist eine Beta, gedacht zum Testen neuer Funktionen. Für den Alltag empfehlen wir, beim stabilen Release zu bleiben.",
+      "serverChannelDev": "{{version}} ist ein Dev-Build: Er wird bei jeder Änderung neu gebaut und kann jederzeit kaputtgehen. Wir empfehlen, beim stabilen Release zu bleiben und einen Dev-Build nur zu installieren, wenn Sie gebeten wurden, eine Korrektur zu testen.",
       "coreUpdateFailed": "Version {{version}} wurde installiert, ist aber nicht gestartet. Der AudioServer läuft daher wieder mit {{running}}.",
       "componentUpdateConfirm": "Komponente aktualisieren?",
       "componentUpdateMessage": "{{name}} auf v{{version}} aktualisieren? Führt npm install auf dem AudioServer aus.",

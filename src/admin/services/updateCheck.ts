@@ -139,6 +139,20 @@ export function isOlderCore(candidate: DatedVersion, running: string, versions: 
   return compareSemver(candidate.version, running) === -1;
 }
 
+const CHANNEL_RISK: Record<string, number> = { stable: 0, testing: 1, beta: 1, dev: 2 };
+
+/**
+ * The channel of a chosen core when it is less stable than the one the installation follows:
+ * a beta or dev build picked on stable, or a dev build picked on beta. Null otherwise, so
+ * moving along one's own channel or towards stable asks nothing extra.
+ */
+export function riskierChannel(chosen: string, running: string | null | undefined): 'beta' | 'dev' | null {
+  const chosenRisk = CHANNEL_RISK[chosen];
+  const runningRisk = CHANNEL_RISK[running ?? ''];
+  if (chosenRisk === undefined || runningRisk === undefined || chosenRisk <= runningRisk) return null;
+  return chosen === 'dev' ? 'dev' : 'beta';
+}
+
 /**
  * Whether a core is at least a stated minimum.
  *

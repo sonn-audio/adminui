@@ -26,6 +26,7 @@ import {
   compareSemver,
   isOlderCore,
   normalizeTag,
+  riskierChannel,
   satisfiesMin,
   webAppTrack,
 } from '../services/updateCheck';
@@ -723,19 +724,33 @@ export default function SetupView(): JSX.Element {
           ? isOlderCore(chosenEntry, serverVersions.running, serverVersions.versions)
           : compareSemver(chosenVersion, versionLabel) === -1),
     );
+    // A beta or dev build picked from the list on a steadier channel says so first: it can be
+    // chosen, but staying on stable is what we recommend.
+    const riskier = chosenEntry
+      ? riskierChannel(chosenEntry.channel, serverVersions?.channel ?? coreChannel)
+      : null;
+    const channelWarning = riskier
+      ? `${t(riskier === 'dev' ? 'setup.updates.serverChannelDev' : 'setup.updates.serverChannelBeta', {
+          version: chosenVersion,
+        })} `
+      : '';
     const ok = await confirm(
       goesBack
         ? {
             title: t('setup.updates.serverGoBackConfirm', { version: chosenVersion }),
-            message: t('setup.updates.serverGoBackMessage', { version: chosenVersion, running: versionLabel }),
+            message:
+              channelWarning +
+              t('setup.updates.serverGoBackMessage', { version: chosenVersion, running: versionLabel }),
             confirmLabel: t('setup.updates.installVersion'),
             cancelLabel: t('setup.updates.uiUpdateCancel'),
           }
         : {
             title: t('setup.updates.serverUpdateConfirm'),
-            message: restartSupervised
-              ? t('setup.updates.serverUpdateMessageAuto', { release: releaseTag ? ` (${releaseTag})` : '' })
-              : t('setup.updates.serverUpdateMessageManual', { release: releaseTag ? ` (${releaseTag})` : '' }),
+            message:
+              channelWarning +
+              (restartSupervised
+                ? t('setup.updates.serverUpdateMessageAuto', { release: releaseTag ? ` (${releaseTag})` : '' })
+                : t('setup.updates.serverUpdateMessageManual', { release: releaseTag ? ` (${releaseTag})` : '' })),
             confirmLabel: t('setup.updates.uiUpdateOk'),
             cancelLabel: t('setup.updates.uiUpdateCancel'),
           },
