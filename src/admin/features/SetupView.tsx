@@ -244,27 +244,6 @@ function RowIcon({ name, size = 18 }: { name: keyof typeof ROW_ICONS; size?: num
 
 const VERSIONS_SHOWN = 6;
 
-// The opt-in for dev builds in the core version list, kept per browser. Off unless chosen:
-// dev is for whoever was asked to test a fix, not something to come across.
-const SHOW_DEV_BUILDS_KEY = 'sonn.admin.showDevBuilds';
-
-function readShowDevBuilds(): boolean {
-  try {
-    return window.localStorage.getItem(SHOW_DEV_BUILDS_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function writeShowDevBuilds(on: boolean): void {
-  try {
-    if (on) window.localStorage.setItem(SHOW_DEV_BUILDS_KEY, '1');
-    else window.localStorage.removeItem(SHOW_DEV_BUILDS_KEY);
-  } catch {
-    // A browser that keeps nothing still gets the list it asked for this time.
-  }
-}
-
 export default function SetupView(): JSX.Element {
   const { t, i18n } = useTranslation();
   const [data, setData] = React.useState<SetupConfig | null>(null);
@@ -289,6 +268,8 @@ export default function SetupView(): JSX.Element {
     patchComponentLatest,
     pendingUpdatesFocus,
     clearUpdatesFocus,
+    devBuilds: showDevBuilds,
+    setDevBuilds: setShowDevBuilds,
   } = useUpdateCheck();
   const latestCoreRelease = latest.core;
   const latestCorePrerelease = latest.corePrerelease;
@@ -310,18 +291,18 @@ export default function SetupView(): JSX.Element {
   // The list of components: null until the user opens or closes it, and until then open
   // exactly when one of them has an update.
   const [componentsOpen, setComponentsOpen] = React.useState<boolean | null>(null);
-  const [showDevBuilds, setShowDevBuilds] = React.useState(readShowDevBuilds);
-  // The server lists dev builds only on an installation that follows dev, but names the newest
-  // one in its tags. The opt-in adds that one, which is the build a fix is tested on.
+  // The opt-in decides about dev builds, whatever the server lists. Off, they are left out, the
+  // running one aside. On, the newest is added when the server left it out: it lists dev builds
+  // only on an installation that follows dev, but names the newest in its tags.
   const listedVersions = React.useMemo(() => {
     if (!serverVersions) return [];
+    if (!showDevBuilds) {
+      return serverVersions.versions.filter(
+        (entry) => entry.channel !== 'dev' || entry.version === serverVersions.running,
+      );
+    }
     const dev = serverVersions.tags?.dev;
-    if (
-      !showDevBuilds ||
-      serverVersions.channel === 'dev' ||
-      !dev ||
-      serverVersions.versions.some((entry) => entry.version === dev)
-    ) {
+    if (!dev || serverVersions.versions.some((entry) => entry.version === dev)) {
       return serverVersions.versions;
     }
     return [...serverVersions.versions, { version: dev, channel: 'dev' as const, publishedAt: null }].sort(
@@ -855,7 +836,7 @@ export default function SetupView(): JSX.Element {
     // A beta or dev build picked from the list on a steadier channel says so first: it can be
     // chosen, but staying on stable is what we recommend.
     const riskier = chosenEntry
-      ? riskierChannel(chosenEntry.channel, serverVersions?.channel ?? coreChannel)
+      ? riskierChannel(chosenEntry.channel, coreChannel ?? serverVersions?.channel)
       : null;
     const channelWarning = riskier
       ? `${t(riskier === 'dev' ? 'setup.updates.serverChannelDev' : 'setup.updates.serverChannelBeta', {
@@ -2514,7 +2495,7 @@ export default function SetupView(): JSX.Element {
                 panel: (
                     <div className="setup-versions__panel">
                       <p className="setup-update__hint">{t('setup.updates.chooseVersionHint')}</p>
-                      {serverVersions && serverVersions.channel !== 'dev' ? (
+                      {serverVersions ? (
                         <div className="setup-row">
                           <div className="setup-row__info">
                             <div className="setup-row__label">{t('setup.updates.showDevBuilds')}</div>
@@ -2526,11 +2507,7 @@ export default function SetupView(): JSX.Element {
                               className={`setup-toggle${showDevBuilds ? ' is-on' : ''}`}
                               aria-label={t('setup.updates.showDevBuilds')}
                               aria-pressed={showDevBuilds}
-                              onClick={() => {
-                                const next = !showDevBuilds;
-                                setShowDevBuilds(next);
-                                writeShowDevBuilds(next);
-                              }}
+                              onClick={() => setShowDevBuilds(!showDevBuilds)}
                             />
                           </div>
                         </div>

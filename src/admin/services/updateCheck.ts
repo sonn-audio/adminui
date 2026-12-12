@@ -336,6 +336,50 @@ export function computeHasUpdates(
   );
 }
 
+/** Where the choice to see dev builds is kept, per browser: '1' on, '0' off, absent unchosen. */
+const DEV_BUILDS_KEY = 'sonn.admin.showDevBuilds';
+
+/** Whether a version is a dev build (`4.0.0-dev.<time>`), which is published for every change. */
+export function isDevVersion(version: string | null | undefined): boolean {
+  const prerelease = normalizeVersion(version ?? '')?.prerelease ?? '';
+  return /(^|\.)dev(\.|$)/.test(prerelease);
+}
+
+export function readDevBuildsChoice(): boolean | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(DEV_BUILDS_KEY);
+    return raw === '1' ? true : raw === '0' ? false : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeDevBuildsChoice(on: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(DEV_BUILDS_KEY, on ? '1' : '0');
+  } catch {
+    // A browser that keeps nothing still follows the choice for this visit.
+  }
+}
+
+/**
+ * The check as shown when dev builds are not wanted: a dev build the server offers is no update,
+ * and the channel becomes the running version's own. A checkout on the dev branch follows dev
+ * while it carries a beta's number, and without the opt-in it is treated as that beta.
+ */
+export function withoutDevOffer(latest: LatestVersions, coreVersion: string | null): LatestVersions {
+  if (!isDevVersion(latest.coreOffered) && latest.coreChannel !== 'dev') return latest;
+  const own = normalizeVersion(coreVersion ?? '');
+  const channel = !own ? null : !own.prerelease ? 'stable' : isDevVersion(coreVersion) ? 'dev' : 'beta';
+  return {
+    ...latest,
+    coreOffered: isDevVersion(latest.coreOffered) ? null : latest.coreOffered,
+    coreChannel: channel,
+  };
+}
+
 /**
  * A stored check, with the core version it was made for: what the server offers depends on the
  * core that answered, so a check from before an update or a downgrade says nothing about now.

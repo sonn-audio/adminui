@@ -5,8 +5,12 @@ import {
   type LatestVersions,
   computeHasUpdates,
   fetchLatestVersions,
+  isDevVersion,
   readCachedCheck,
+  readDevBuildsChoice,
+  withoutDevOffer,
   writeCachedCheck,
+  writeDevBuildsChoice,
 } from '../services/updateCheck';
 
 // How often the shell re-polls the backend for update availability while open,
@@ -16,7 +20,11 @@ import {
 const POLL_INTERVAL_MS = 60_000;
 
 type UpdateCheckValue = {
+  /** The check as shown: without a dev offer unless dev builds are wanted. */
   latest: LatestVersions;
+  /** Whether dev builds are wanted: chosen per browser, and by default only on a dev build. */
+  devBuilds: boolean;
+  setDevBuilds: (on: boolean) => void;
   checking: boolean;
   checkedAt: string | null;
   hasUpdates: boolean;
@@ -60,6 +68,16 @@ export function UpdateCheckProvider({ status, enabled, children }: ProviderProps
   const [checkedFor, setCheckedFor] = React.useState<string | null>(cached?.coreVersion ?? null);
   const coreVersion = status?.version ?? status?.apiVersion ?? null;
   const storedFor = React.useRef(cached?.coreVersion ?? null);
+  const [devBuildsChoice, setDevBuildsChoice] = React.useState<boolean | null>(readDevBuildsChoice);
+  const devBuilds = devBuildsChoice ?? isDevVersion(coreVersion);
+  const setDevBuilds = React.useCallback((on: boolean) => {
+    setDevBuildsChoice(on);
+    writeDevBuildsChoice(on);
+  }, []);
+  const shownLatest = React.useMemo(
+    () => (devBuilds ? latest : withoutDevOffer(latest, coreVersion)),
+    [devBuilds, latest, coreVersion],
+  );
   const coreVersionRef = React.useRef(coreVersion);
   coreVersionRef.current = coreVersion;
   const [checking, setChecking] = React.useState(false);
@@ -136,13 +154,15 @@ export function UpdateCheckProvider({ status, enabled, children }: ProviderProps
   }, []);
 
   const hasUpdates = React.useMemo(
-    () => (checkedAt ? computeHasUpdates(status, latest, __APP_VERSION__) : false),
-    [status, latest, checkedAt],
+    () => (checkedAt ? computeHasUpdates(status, shownLatest, __APP_VERSION__) : false),
+    [status, shownLatest, checkedAt],
   );
 
   const value = React.useMemo<UpdateCheckValue>(
     () => ({
-      latest,
+      latest: shownLatest,
+      devBuilds,
+      setDevBuilds,
       checking,
       checkedAt,
       hasUpdates,
@@ -153,7 +173,9 @@ export function UpdateCheckProvider({ status, enabled, children }: ProviderProps
       clearUpdatesFocus,
     }),
     [
-      latest,
+      shownLatest,
+      devBuilds,
+      setDevBuilds,
       checking,
       checkedAt,
       hasUpdates,
