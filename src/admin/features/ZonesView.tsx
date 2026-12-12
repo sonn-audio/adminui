@@ -2403,6 +2403,7 @@ function ZoneEqualizerSection({ zone, saving, onChange }: ZoneEqualizerSectionPr
  * accepts, which is right until a device claims a format it cannot really play.
  */
 type DlnaStreamFormat = 'auto' | 'mp3' | 'lossless';
+type DlnaHiRes = 'off' | '96' | '192';
 
 function ZoneOutputEditor({
   zone,
@@ -2589,6 +2590,15 @@ function ZoneOutputEditor({
     if (raw === 'lossless' || raw === 'flac') return 'lossless';
     return 'auto';
   })();
+  const dlnaHiRes: DlnaHiRes = ((): DlnaHiRes => {
+    const raw = (fieldValues.hiRes ?? '').trim();
+    if (raw === '96' || raw === '96000') return '96';
+    if (raw === '192' || raw === '192000') return '192';
+    return 'off';
+  })();
+  // Offered only by a server that knows the setting, and only where the zone may get FLAC.
+  const dlnaHiResOffered =
+    isDlna && dlnaStreamFormat !== 'mp3' && Boolean(selectedDefinition?.fields.some((field) => field.id === 'hiRes'));
   React.useEffect(() => {
     if (!isAirplay) {
       setAirplayDevices(null);
@@ -3295,6 +3305,12 @@ function ZoneOutputEditor({
       payload.streamFormat = keptFormat.trim();
       values.streamFormat = keptFormat.trim();
     }
+    const keptHiRes =
+      primary?.id === 'dlna' && typeof primary.hiRes === 'string' ? primary.hiRes : fieldValues.hiRes;
+    if (keptHiRes && keptHiRes.trim()) {
+      payload.hiRes = keptHiRes.trim();
+      values.hiRes = keptHiRes.trim();
+    }
     setFieldValues(values);
     onChange(payload);
   }
@@ -3319,6 +3335,27 @@ function ZoneOutputEditor({
       delete payload.streamFormat;
     } else {
       payload.streamFormat = next;
+    }
+    onChange(payload);
+  }
+
+  /** As `applyDlnaStreamFormat`, for hi-res: `off` stores nothing, which the server reads as 16-bit. */
+  function applyDlnaHiRes(next: DlnaHiRes): void {
+    setFieldValues((prev) => {
+      const values = { ...prev };
+      if (next === 'off') {
+        delete values.hiRes;
+      } else {
+        values.hiRes = next;
+      }
+      return values;
+    });
+    const base = primary?.id === 'dlna' ? primary : {};
+    const payload: ZoneTransportConfig = { ...base, id: 'dlna' };
+    if (next === 'off') {
+      delete payload.hiRes;
+    } else {
+      payload.hiRes = next;
     }
     onChange(payload);
   }
@@ -3845,6 +3882,24 @@ function ZoneOutputEditor({
                 />
                 <p className="zone-output-help">{t('zones.output.dlnaQualityDesc')}</p>
               </div>
+              {dlnaHiResOffered && (
+                <div className="zone-output-field">
+                  <span>{t('zones.output.dlnaHiRes')}</span>
+                  <SelectMenu
+                    className="zone-output-select"
+                    label={t('zones.output.dlnaHiRes')}
+                    value={dlnaHiRes}
+                    disabled={saving}
+                    options={[
+                      { value: 'off', label: t('zones.output.dlnaHiResOff') },
+                      { value: '96', label: t('zones.output.dlnaHiRes96') },
+                      { value: '192', label: t('zones.output.dlnaHiRes192') },
+                    ]}
+                    onChange={applyDlnaHiRes}
+                  />
+                  <p className="zone-output-help">{t('zones.output.dlnaHiResDesc')}</p>
+                </div>
+              )}
             </div>
           )}
           {selectedDefinition &&
