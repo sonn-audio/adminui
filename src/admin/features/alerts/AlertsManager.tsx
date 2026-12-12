@@ -169,40 +169,38 @@ function AlertPlaybackRow({
   const sliderValue = fallbackDuration > 0 ? Math.min((currentTime / fallbackDuration) * 100, 100) : 0;
 
   return (
-    <div className="alerts-item">
+    <li className="alerts-item">
+      <button
+        type="button"
+        className={`alerts-playbutton ${playing ? 'is-playing' : ''}`}
+        onClick={togglePlayback}
+        aria-label={`${playing ? 'Pause' : 'Play'} ${getAlertFriendlyName(alert.id)}`}
+      >
+        {playing ? (
+          <svg width="12" height="14" viewBox="0 0 14 16" aria-hidden="true" focusable="false">
+            <rect x="0" y="0" width="4" height="16" rx="1.5" fill="currentColor" />
+            <rect x="10" y="0" width="4" height="16" rx="1.5" fill="currentColor" />
+          </svg>
+        ) : (
+          <svg width="13" height="15" viewBox="0 0 16 18" aria-hidden="true" focusable="false">
+            <path d="M2 1L15 9L2 17V1Z" fill="currentColor" />
+          </svg>
+        )}
+      </button>
       <div className="alerts-item__header">
         <span className="alerts-item__title">{getAlertFriendlyName(alert.id)}</span>
         <span className="alerts-item__filename">{alert.filename}</span>
       </div>
-      <div className="alerts-player">
-        <button
-          type="button"
-          className={`alerts-playbutton ${playing ? 'is-playing' : ''}`}
-          onClick={togglePlayback}
-          aria-label={`${playing ? 'Pause' : 'Play'} ${getAlertFriendlyName(alert.id)}`}
-        >
-          {playing ? (
-            <svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true" focusable="false">
-              <rect x="0" y="0" width="4" height="16" rx="1.5" fill="currentColor" />
-              <rect x="10" y="0" width="4" height="16" rx="1.5" fill="currentColor" />
-            </svg>
-          ) : (
-            <svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true" focusable="false">
-              <path d="M2 1L15 9L2 17V1Z" fill="currentColor" />
-            </svg>
-          )}
-        </button>
-        <div className="alerts-track">
-          <input
-            type="range"
-            min={0}
-            max={100}
-            step={0.5}
-            value={sliderValue}
-            onChange={(e) => handleSeek(Number(e.target.value))}
-            aria-label={`${getAlertFriendlyName(alert.id)} playback position`}
-          />
-        </div>
+      <div className="alerts-track">
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={0.5}
+          value={sliderValue}
+          onChange={(e) => handleSeek(Number(e.target.value))}
+          aria-label={`${getAlertFriendlyName(alert.id)} playback position`}
+        />
       </div>
       <audio ref={audioRef} src={alert.url} preload="auto" className="alerts-hidden-audio">
         Your browser does not support the audio element.
@@ -233,10 +231,10 @@ function AlertPlaybackRow({
           void onUpload(alert.id, file);
         }}
       >
-        <div className="alerts-dropzone__title">
+        <span className="alerts-dropzone__title">
           {saving ? t('setup.alerts.uploading') : t('setup.alerts.drop')}
-        </div>
-        <div className="alerts-dropzone__meta">{t('setup.alerts.dropHint')}</div>
+        </span>
+        <span className="alerts-dropzone__meta">{t('setup.alerts.dropHint')}</span>
         <input
           type="file"
           accept="audio/mpeg,audio/mp3"
@@ -249,18 +247,23 @@ function AlertPlaybackRow({
         />
       </div>
       <div className="alerts-actions">
-        <button
-          type="button"
-          className="secondary"
-          disabled={!alert.hasBackup || saving}
-          onClick={() => {
-            void onRevert(alert.id);
-          }}
-        >
-          {t('setup.alerts.revert')}
-        </button>
+        {/* Nothing to put back until a file of your own replaced the built-in one. */}
+        {alert.hasBackup ? (
+          <button
+            type="button"
+            className="setup-btn"
+            disabled={saving}
+            onClick={() => {
+              void onRevert(alert.id);
+            }}
+          >
+            {t('setup.alerts.revert')}
+          </button>
+        ) : (
+          <span className="alerts-original">{t('setup.alerts.original')}</span>
+        )}
       </div>
-    </div>
+    </li>
   );
 }
 
@@ -354,7 +357,7 @@ export default function AlertsManager(): JSX.Element {
       ) : alerts.length === 0 ? (
         <InlineState kind="empty" title={t('setup.alerts.empty')} compact />
       ) : (
-        <div className="alerts-grid">
+        <ul className="alerts-grid">
           {alerts.map((alert) => (
             <AlertPlaybackRow
               key={alert.id}
@@ -369,7 +372,7 @@ export default function AlertsManager(): JSX.Element {
               onRevert={handleRevert}
             />
           ))}
-        </div>
+        </ul>
       )}
     </div>
   );

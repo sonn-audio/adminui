@@ -172,6 +172,44 @@
   min-width: 0;
 }
 
+/* A row that opens with a glyph, as every row of the Updates list does. */
+.setup-row--icon {
+  grid-template-columns: 40px 1fr auto;
+  gap: 16px;
+}
+
+.setup-row__icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--text-muted);
+}
+
+.setup-row--icon .setup-row__label {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  letter-spacing: -0.2px;
+}
+
+.setup-row--icon .setup-row__desc {
+  margin-top: 3px;
+}
+
+.setup-row--danger .setup-row__icon {
+  color: var(--danger-bright);
+  border-color: color-mix(in srgb, var(--danger) 25%, transparent);
+  background: color-mix(in srgb, var(--danger) 8%, transparent);
+}
+
+/* A section that is one row and nothing else. */
+.setup-rows--solo {
+  padding-top: 14px;
+}
+
 .setup-row__label {
   font-size: var(--fs-md);
   font-weight: 600;
@@ -1406,6 +1444,22 @@
 
 .setup-upd-hero .setup-btn {
   flex: 0 0 auto;
+}
+
+/* What belongs to the sentence sits under it, the full width of the block. */
+.setup-upd-hero {
+  flex-wrap: wrap;
+}
+
+.setup-upd-hero > .setup-facts,
+.setup-upd-hero > .setup-link,
+.setup-upd-hero > .setup-note {
+  flex: 1 0 100%;
+  margin: 0;
+}
+
+.setup-grid > .setup-upd-hero {
+  margin-bottom: 0;
 }
 
 /* Shown inside a button while its work runs. */

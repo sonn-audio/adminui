@@ -168,6 +168,80 @@ function buildTtsDraft(config: RootConfig | undefined): TtsDraft {
 }
 
 /** Versions listed before "show all": the ones anybody is likely to want. */
+// The glyph at the start of a row or a summary. One set, drawn alike, so every list in
+// Setup reads as the same kind of thing.
+const ROW_ICONS = {
+  wave: (
+    <>
+      <line x1="4" y1="10" x2="4" y2="14" />
+      <line x1="8.5" y1="7" x2="8.5" y2="17" />
+      <line x1="13" y1="4" x2="13" y2="20" />
+      <line x1="17.5" y1="8" x2="17.5" y2="16" />
+      <line x1="21" y1="11" x2="21" y2="13" />
+    </>
+  ),
+  fade: (
+    <>
+      <path d="M3 17c7 0 7-10 14-10h4" />
+      <path d="M3 7c7 0 7 10 14 10h4" />
+    </>
+  ),
+  group: (
+    <>
+      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+    </>
+  ),
+  restart: (
+    <>
+      <polyline points="23 4 23 10 17 10" />
+      <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+    </>
+  ),
+  backup: (
+    <>
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <polyline points="7 10 12 15 17 10" />
+      <line x1="12" y1="15" x2="12" y2="3" />
+    </>
+  ),
+  trash: (
+    <>
+      <polyline points="3 6 5 6 21 6" />
+      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+    </>
+  ),
+  link: (
+    <>
+      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+    </>
+  ),
+  unlink: (
+    <>
+      <circle cx="12" cy="12" r="10" />
+      <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
+    </>
+  ),
+  upload: (
+    <>
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <polyline points="17 8 12 3 7 8" />
+      <line x1="12" y1="3" x2="12" y2="15" />
+    </>
+  ),
+} as const;
+
+function RowIcon({ name, size = 18 }: { name: keyof typeof ROW_ICONS; size?: number }): JSX.Element {
+  return (
+    <span className="setup-row__icon" aria-hidden="true">
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        {ROW_ICONS[name]}
+      </svg>
+    </span>
+  );
+}
+
 const VERSIONS_SHOWN = 6;
 
 // The opt-in for dev builds in the core version list, kept per browser. Off unless chosen:
@@ -1363,24 +1437,26 @@ export default function SetupView(): JSX.Element {
         <>
           <div className="setup-grid">
           {/* ===== Identity strip (what this server is, at a glance) ===== */}
-          <section className="setup-section setup-section--full">
-            <header className="setup-section__head">
-              <div className="setup-section__head-main">
-                <span className="setup-section__eyebrow setup-section__eyebrow--info">{t('setup.server.eyebrow')}</span>
-                <h2 className="setup-section__title">{serverName}</h2>
-                <p className="setup-section__desc">
-                  {standalone ? t('setup.server.desc') : t('setup.server.descLoxone')}
-                </p>
-              </div>
-              <button
-                type="button"
-                className="setup-btn"
-                onClick={() => void handleCopyDiagnostics()}
-                title={t('setup.server.copyHint')}
-              >
-                {diagnosticsCopied ? t('setup.server.copied') : t('setup.server.copy')}
-              </button>
-            </header>
+          <section className="setup-section setup-section--full setup-upd-hero setup-upd-hero--ok">
+            <span className="setup-upd-hero__icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                {ROW_ICONS.wave}
+              </svg>
+            </span>
+            <div className="setup-upd-hero__text">
+              <h2 className="setup-upd-hero__title">{serverName}</h2>
+              <p className="setup-upd-hero__sub">
+                {standalone ? t('setup.server.desc') : t('setup.server.descLoxone')}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="setup-btn"
+              onClick={() => void handleCopyDiagnostics()}
+              title={t('setup.server.copyHint')}
+            >
+              {diagnosticsCopied ? t('setup.server.copied') : t('setup.server.copy')}
+            </button>
 
             <div className="setup-facts">
               <div className="setup-facts__item">
@@ -1408,7 +1484,6 @@ export default function SetupView(): JSX.Element {
           <section className="setup-section setup-section--full">
             <header className="setup-section__head">
               <div className="setup-section__head-main">
-                <span className="setup-section__eyebrow setup-section__eyebrow--info">{t('setup.playback.eyebrow')}</span>
                 <h2 className="setup-section__title">{t('setup.playback.title')}</h2>
                 <p className="setup-section__desc">
                   {t('setup.playback.desc')}
@@ -1417,7 +1492,8 @@ export default function SetupView(): JSX.Element {
             </header>
 
             <div className="setup-rows">
-              <div className="setup-row">
+              <div className="setup-row setup-row--icon">
+                <RowIcon name="fade" />
                 <div className="setup-row__info">
                   <div className="setup-row__label">{t('setup.crossfade.rowLabel')}</div>
                   <div className="setup-row__desc">
@@ -1444,7 +1520,8 @@ export default function SetupView(): JSX.Element {
                 </div>
               </div>
 
-              <div className="setup-row">
+              <div className="setup-row setup-row--icon">
+                <RowIcon name="group" />
                 <div className="setup-row__info">
                   <div className="setup-row__label">{t('setup.groups.rowLabel')}</div>
                   <div className="setup-row__desc">
@@ -1474,7 +1551,6 @@ export default function SetupView(): JSX.Element {
           <section className="setup-section setup-section--full">
             <header className="setup-section__head">
               <div className="setup-section__head-main">
-                <span className="setup-section__eyebrow setup-section__eyebrow--info">{t('setup.maintenance.eyebrow')}</span>
                 <h2 className="setup-section__title">{t('setup.maintenance.title')}</h2>
                 <p className="setup-section__desc">
                   {t('setup.maintenance.desc')}
@@ -1483,7 +1559,8 @@ export default function SetupView(): JSX.Element {
             </header>
 
             <div className="setup-rows">
-              <div className="setup-row">
+              <div className="setup-row setup-row--icon">
+                <RowIcon name="restart" />
                 <div className="setup-row__info">
                   <div className="setup-row__label">{t('setup.maintenance.restartLabel')}</div>
                   <div className="setup-row__desc">{t('setup.maintenance.restartDesc')}</div>
@@ -1500,7 +1577,8 @@ export default function SetupView(): JSX.Element {
                 </div>
               </div>
 
-              <div className="setup-row">
+              <div className="setup-row setup-row--icon">
+                <RowIcon name="backup" />
                 <div className="setup-row__info">
                   <div className="setup-row__label">{t('setup.maintenance.backupLabel')}</div>
                   <div className="setup-row__desc">{t('setup.maintenance.backupDesc')}</div>
@@ -1530,7 +1608,8 @@ export default function SetupView(): JSX.Element {
                 </div>
               </div>
 
-              <div className="setup-row setup-row--danger">
+              <div className="setup-row setup-row--icon setup-row--danger">
+                <RowIcon name="trash" />
                 <div className="setup-row__info">
                   <div className="setup-row__label">{t('setup.maintenance.clearLabel')}</div>
                   <div className="setup-row__desc">
@@ -1558,20 +1637,20 @@ export default function SetupView(): JSX.Element {
         <>
           <div className="setup-grid">
           {/* ===== Connection: Miniserver ⇄ this server ===== */}
-          <section className="setup-section setup-section--full">
-            <header className="setup-section__head">
-              <div className="setup-section__head-main">
-                <span
-                  className={`setup-section__eyebrow${isPaired ? ' setup-section__eyebrow--info' : ' setup-section__eyebrow--warn'}`}
-                >
-                  {t('setup.pairing.eyebrow')}
-                </span>
-                <h2 className="setup-section__title">{t('setup.pairing.title')}</h2>
-                <p className="setup-section__desc">
-                  {isPaired ? t('setup.pairing.descPaired') : t('setup.pairing.descUnpaired')}
-                </p>
-              </div>
-            </header>
+          <section
+            className={`setup-section setup-section--full setup-upd-hero setup-upd-hero--${isPaired ? 'ok' : 'warn'}`}
+          >
+            <span className="setup-upd-hero__icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                {ROW_ICONS.link}
+              </svg>
+            </span>
+            <div className="setup-upd-hero__text">
+              <h2 className="setup-upd-hero__title">{t('setup.pairing.title')}</h2>
+              <p className="setup-upd-hero__sub">
+                {isPaired ? t('setup.pairing.descPaired') : t('setup.pairing.descUnpaired')}
+              </p>
+            </div>
 
             <div className={`setup-link${isPaired ? '' : ' setup-link--warn'}`}>
               <div className="setup-link__inner">
@@ -1626,7 +1705,6 @@ export default function SetupView(): JSX.Element {
           <section className="setup-section setup-section--full">
             <header className="setup-section__head">
               <div className="setup-section__head-main">
-                <span className="setup-section__eyebrow setup-section__eyebrow--info">{t('setup.sync.eyebrow')}</span>
                 <h2 className="setup-section__title">{t('setup.sync.title')}</h2>
                 <p className="setup-section__desc">{t('setup.sync.desc')}</p>
               </div>
@@ -1669,16 +1747,9 @@ export default function SetupView(): JSX.Element {
 
           {/* ===== Unpair ===== */}
           <section className="setup-section setup-section--full">
-            <header className="setup-section__head">
-              <div className="setup-section__head-main">
-                <span className="setup-section__eyebrow setup-section__eyebrow--info">{t('setup.unpair.eyebrow')}</span>
-                <h2 className="setup-section__title">{t('setup.unpair.title')}</h2>
-                <p className="setup-section__desc">{t('setup.unpair.desc')}</p>
-              </div>
-            </header>
-
-            <div className="setup-rows">
-              <div className="setup-row setup-row--danger">
+            <div className="setup-rows setup-rows--solo">
+              <div className="setup-row setup-row--icon setup-row--danger">
+                <RowIcon name="unlink" />
                 <div className="setup-row__info">
                   <div className="setup-row__label">{t('setup.unpair.rowLabel')}</div>
                   <div className="setup-row__desc">{t('setup.unpair.rowDesc')}</div>
@@ -1708,7 +1779,6 @@ export default function SetupView(): JSX.Element {
           <section className="setup-section">
             <header className="setup-section__head">
               <div className="setup-section__head-main">
-                <span className="setup-section__eyebrow setup-section__eyebrow--info">{t('setup.tts.eyebrow')}</span>
                 <h2 className="setup-section__title">{t('setup.tts.title')}</h2>
                 <p className="setup-section__desc">
                   <Trans i18nKey="setup.tts.desc" values={{ provider: ttsCurrentProvider }} components={[<strong key="0" />]} />
@@ -2126,7 +2196,6 @@ export default function SetupView(): JSX.Element {
           <section className="setup-section">
             <header className="setup-section__head">
               <div className="setup-section__head-main">
-                <span className="setup-section__eyebrow setup-section__eyebrow--info">{t('setup.events.eyebrow')}</span>
                 <h2 className="setup-section__title">{t('setup.events.title')}</h2>
                 <p className="setup-section__desc">
                   {t('setup.events.descPrefix')}<code style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--fs-xs)', background: 'var(--surface)', padding: '1px 5px', borderRadius: 'var(--radius-xs)', color: 'var(--text-muted)' }}>playeventfile</code>{t('setup.events.descSuffix')}
@@ -2163,7 +2232,6 @@ export default function SetupView(): JSX.Element {
           <section className="setup-section">
             <header className="setup-section__head">
               <div className="setup-section__head-main">
-                <span className="setup-section__eyebrow setup-section__eyebrow--info">{t('setup.alerts.eyebrow')}</span>
                 <h2 className="setup-section__title">{t('setup.alerts.title')}</h2>
                 <p className="setup-section__desc">
                   {t('setup.alerts.desc')}

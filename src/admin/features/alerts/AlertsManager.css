@@ -3,116 +3,133 @@
   gap: 0.9rem;
 }
 
+/* One row per sound, the same shape as the rows of the Updates list: play, what it is,
+   where it is in the sound, and what can be done with the file. */
 .alerts-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .alerts-item {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 1.2rem;
-  background: var(--bg-card);
-  box-shadow: var(--shadow-soft);
-  display: flex;
-  flex-direction: column;
-  gap: 0.8rem;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1.4fr) auto 150px;
+  gap: 16px;
+  align-items: center;
+  padding: 12px 4px;
+}
+
+.alerts-item + .alerts-item {
+  border-top: 1px solid color-mix(in srgb, var(--ink) 6%, transparent);
 }
 
 .alerts-item__header {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: 3px;
+  min-width: 0;
 }
 
 .alerts-item__title {
-  font-weight: 600;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  letter-spacing: -0.2px;
   color: var(--text);
 }
 
 .alerts-item__filename {
+  font-family: var(--font-mono);
   font-size: var(--fs-xs);
-  color: var(--text-subtle);
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
 }
 
-.alerts-player {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  min-width: 0;
-}
-
+/* The glyph of the row, and the one thing in it to press: tinted, and filled while it plays. */
 .alerts-playbutton {
   width: 40px;
   height: 40px;
-  min-width: 40px;
-  min-height: 40px;
-  aspect-ratio: 1 / 1;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--accent);
-  background: var(--accent);
-  color: var(--accent-on);
+  min-height: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent);
   padding: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.alerts-playbutton:hover {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  border-color: var(--border-accent-strong);
 }
 
 .alerts-playbutton.is-playing {
-  box-shadow: none;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-on);
 }
 
 .alerts-track {
-  flex: 1;
   min-width: 0;
-  max-width: 100%;
+  display: flex;
+  align-items: center;
 }
 
 .alerts-track input[type='range'] {
   width: 100%;
   appearance: none;
-  height: 6px;
+  height: 4px;
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--ink) 26%, transparent);
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
   outline: none;
 }
 
 .alerts-track input[type='range']::-webkit-slider-thumb {
   appearance: none;
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--ink) 96%, transparent);
+  background: color-mix(in srgb, var(--ink) 92%, transparent);
   border: 2px solid var(--bg);
-  margin-top: -5px;
 }
 
 .alerts-track input[type='range']::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   border: 2px solid var(--bg);
-  background: color-mix(in srgb, var(--ink) 96%, transparent);
+  background: color-mix(in srgb, var(--ink) 92%, transparent);
 }
 
 .alerts-track input[type='range']::-moz-range-track {
   background: transparent;
 }
 
+.alerts-hidden-audio {
+  display: none;
+}
+
 .alerts-dropzone {
   position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 9px 14px;
   border-radius: var(--radius-sm);
-  border: 1.5px dashed color-mix(in srgb, var(--ink) 36%, transparent);
-  padding: 0.75rem 0.85rem;
-  display: grid;
-  gap: 0.2rem;
-  background: color-mix(in srgb, var(--surface-1) 88%, white 12%);
-  box-shadow: none;
+  border: 1px dashed color-mix(in srgb, var(--ink) 18%, transparent);
+  background: color-mix(in srgb, var(--ink) 2%, transparent);
+  white-space: nowrap;
   cursor: pointer;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease, transform 0.12s ease;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.alerts-dropzone:hover,
+.alerts-dropzone.is-active {
+  border-color: var(--border-accent-strong);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
 }
 
 .alerts-dropzone input[type='file'] {
@@ -123,61 +140,45 @@
 }
 
 .alerts-dropzone__title {
-  font-weight: 700;
-  font-size: var(--fs-md);
+  font-size: var(--fs-sm);
+  font-weight: 600;
   color: var(--text);
 }
 
 .alerts-dropzone__meta {
-  font-size: var(--fs-sm);
-  color: var(--text-subtle);
-}
-
-.alerts-dropzone.is-active {
-  border-color: color-mix(in srgb, var(--ink) 52%, transparent);
-  box-shadow: none;
-  background: color-mix(in srgb, var(--surface-1) 76%, white 24%);
-  transform: none;
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
 }
 
 .alerts-dropzone.is-disabled {
-  opacity: 0.82;
+  opacity: 0.6;
   cursor: not-allowed;
 }
 
 .alerts-actions {
   display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
-.alerts-actions .secondary {
-  padding: 0.4rem 0.9rem;
+.alerts-original {
   font-size: var(--fs-sm);
-}
-
-.alerts-actions .secondary:disabled {
-  opacity: 1;
-  background: color-mix(in srgb, var(--surface-1) 88%, var(--text) 12%);
-  border-color: var(--border-strong);
-  color: var(--text-subtle);
-}
-
-@media (max-width: 1200px) {
-  .alerts-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+  font-weight: 600;
+  color: var(--text-dim);
 }
 
 @media (max-width: 900px) {
-  .alerts-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .alerts-item {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    gap: 10px 14px;
   }
-}
-
-@media (max-width: 640px) {
-  .alerts-grid {
-    grid-template-columns: 1fr;
+  .alerts-track {
+    grid-column: 2 / -1;
+  }
+  .alerts-dropzone {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .alerts-item__header {
+    grid-column: 2 / -1;
   }
 }

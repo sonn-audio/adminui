@@ -1123,7 +1123,8 @@
       "uploading": "Uploading…",
       "drop": "Drop MP3 here",
       "dropHint": "or click to upload",
-      "revert": "Revert to original"
+      "revert": "Revert to original",
+      "original": "Built-in sound"
     },
     "updates": {
       "notChecked": "Not checked yet",

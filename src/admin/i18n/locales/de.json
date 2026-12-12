@@ -1123,7 +1123,8 @@
       "uploading": "Wird hochgeladen…",
       "drop": "MP3 hier ablegen",
       "dropHint": "oder zum Hochladen klicken",
-      "revert": "Original wiederherstellen"
+      "revert": "Original wiederherstellen",
+      "original": "Mitgelieferter Ton"
     },
     "updates": {
       "notChecked": "Noch nicht geprüft",
