@@ -1214,21 +1214,27 @@
 }
 
 /* ---- Stream/bridge/line-in list rows ---- */
+/* Rows of one list, parted by a hairline, as on the Updates tab: a box around every row
+   inside a panel inside a section was three frames for one thing. */
 .content-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
 }
 
 .content-list-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 12px 14px;
-  background: color-mix(in srgb, var(--ink) 2%, transparent);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  gap: 16px;
+  padding: 14px 2px;
+}
+
+.content-list-row + .content-list-row {
+  border-top: 1px solid color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.content-list-row:last-child {
+  padding-bottom: 2px;
 }
 
 .content-list-row__icon {
@@ -1256,8 +1262,9 @@
 }
 
 .content-list-row__title {
-  font-size: var(--fs-sm);
-  font-weight: 600;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  letter-spacing: -0.2px;
   color: var(--text);
 }
 
