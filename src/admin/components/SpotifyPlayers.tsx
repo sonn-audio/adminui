@@ -496,6 +496,24 @@ export function SpotifyPlayers(): React.ReactElement {
             />
           </div>
 
+          {/* For a household on one account: a room started from the Miniserver should not cut
+              off somebody listening on their phone. Hidden for a core that cannot do it. */}
+          {status && status.takeOver !== undefined ? (
+            <div className="content-toggle-card">
+              <div className="content-toggle-card__info">
+                <h3 className="content-toggle-card__title">{t('content.soloist.takeOver.title')}</h3>
+                <p className="content-toggle-card__desc">{t('content.soloist.takeOver.desc')}</p>
+              </div>
+              <button
+                type="button"
+                className={`content-toggle${status.takeOver ? ' is-on' : ''}`}
+                aria-label={t('content.soloist.takeOver.title')}
+                disabled={busy}
+                onClick={() => void run(() => saveSoloistSettings({ takeOver: !status.takeOver }))}
+              />
+            </div>
+          ) : null}
+
           {/* A tile like the two above it: the key is a thing you have or have not, not a form
               standing loose under a heading. */}
       </div>

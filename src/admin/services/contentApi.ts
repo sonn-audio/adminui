@@ -267,6 +267,11 @@ export type SoloistStatus = {
   hasApiKey: boolean;
   /** Whether zones ask Spotify for lossless rather than letting it pick a bitrate. */
   lossless: boolean;
+  /**
+   * Whether starting a room takes the account from a phone or speaker it is playing on. Absent
+   * from a core that predates the setting, which always takes it.
+   */
+  takeOver?: boolean;
   hostArch: string;
   expiry: { daysAtCheck: number; checkedAt: number } | null;
   /** Whether Spotify publishes a build for this machine, which is what makes it self-updating. */
@@ -350,6 +355,7 @@ export async function fetchSoloistPairing(accountId: string): Promise<SoloistPai
 export async function saveSoloistSettings(payload: {
   apiKey?: string;
   lossless?: boolean;
+  takeOver?: boolean;
   autoUpdate?: boolean;
 }): Promise<SoloistStatus> {
   return requestJson(`${API_BASE}/spotify/soloist/settings`, {

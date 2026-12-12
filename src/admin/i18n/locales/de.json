@@ -815,6 +815,10 @@
         "title": "Verlustfrei",
         "desc": "In jedem Raum verlustfrei von Spotify anfordern. Aus spielt Spotifys Qualität „Sehr hoch“ mit 320 kbit/s. Gilt ab dem nächsten Titel."
       },
+      "takeOver": {
+        "title": "Spotify von anderen Geräten übernehmen",
+        "desc": "An: Ein Raum, der startet, holt das Konto zu sich, wie die Auswahl eines Lautsprechers in der Spotify-App. Aus: Ein Raum startet nicht, solange das Konto auf einem Handy oder Lautsprecher spielt, der keiner dieser Räume ist, und zeigt, wo es spielt."
+      },
       "versions": {
         "autoTitle": "Neue Versionen automatisch installieren",
         "autoDesc": "An: Eine neue Soloist-Version wird verwendet, sobald Spotify sie veröffentlicht. Aus: Sie wird heruntergeladen und wartet hier, bis du sie auswählst.",

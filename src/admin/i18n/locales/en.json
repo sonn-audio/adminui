@@ -815,6 +815,10 @@
         "title": "Lossless",
         "desc": "Ask Spotify for lossless in every room. Off plays Spotify's Very high quality, 320 kbps. Applies from the next track."
       },
+      "takeOver": {
+        "title": "Take over Spotify playing elsewhere",
+        "desc": "On: starting a room moves the account there, as picking a speaker in the Spotify app does. Off: a room does not start while the account plays on a phone or speaker that is not one of these rooms, and shows where it is playing."
+      },
       "versions": {
         "autoTitle": "Install new versions automatically",
         "autoDesc": "On: a new Soloist version is put to use as soon as Spotify publishes it. Off: it is downloaded and waits here until you pick it.",
