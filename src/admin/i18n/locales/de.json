@@ -1393,6 +1393,13 @@
     "extensionLimitTitle": "Extension-Limit erreicht",
     "extensionLimitMessage": "Maximal {{max}} Extensions erreicht.",
     "extensionDefaultName": "Stereo Extension {{index}}",
+    "removeExtension": {
+      "button": "Entfernen",
+      "title": "\"{{name}}\" entfernen?",
+      "message": "Loxone Config findet diese Extension bei der Suche nicht mehr.",
+      "confirm": "Extension entfernen",
+      "errorTitle": "Extension konnte nicht entfernt werden"
+    },
     "stateController": {
       "internal": "Intern",
       "miniserver": "Miniserver",

@@ -153,6 +153,25 @@
   white-space: nowrap;
 }
 
+/* Removes an extension added here that the Loxone project does not have yet. */
+.zones-device__remove {
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--danger) 40%, var(--border));
+  background: transparent;
+  color: var(--danger);
+  cursor: pointer;
+  min-height: 0;
+}
+
+.zones-device__remove:hover {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+
 .zones-device__meta-accent {
   color: var(--accent);
 }

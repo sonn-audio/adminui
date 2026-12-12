@@ -631,6 +631,25 @@ export default function ZonesView(): JSX.Element {
     }
   }
 
+  // Only an extension added here goes this way; one the Loxone project has is removed in Loxone Config.
+  async function handleRemoveExtension(serial: string, label: string): Promise<void> {
+    const ok = await confirm({
+      title: t('zones.removeExtension.title', { name: label }),
+      message: t('zones.removeExtension.message'),
+      confirmLabel: t('zones.removeExtension.confirm'),
+      cancelLabel: t('zones.add.cancel'),
+      tone: 'danger',
+    });
+    if (!ok) return;
+    const announced = announcedSerials.filter((entry) => entry !== serial);
+    try {
+      await updateAnnouncedExtensions(announced);
+      setAnnouncedSerials(announced);
+    } catch (err) {
+      pushAlert({ tone: 'error', title: t('zones.removeExtension.errorTitle'), message: String(err) });
+    }
+  }
+
   const definitionMap = React.useMemo(() => {
     const map = new Map<string, TransportConfigDefinition>();
     transportDefinitions.forEach((def) => map.set(def.id, def));
@@ -1170,6 +1189,16 @@ export default function ZonesView(): JSX.Element {
                         <span className="zones-device__meta-sep" />
                         <span>{formattedMac}</span>
                       </>
+                    ) : null}
+                    {group.sourceSerial && announcedSerials.includes(group.sourceSerial) ? (
+                      <button
+                        type="button"
+                        className="zones-device__remove"
+                        onClick={() => void handleRemoveExtension(group.sourceSerial!, group.label)}
+                        disabled={saving}
+                      >
+                        {t('zones.removeExtension.button')}
+                      </button>
                     ) : null}
                   </div>
                 </header>
