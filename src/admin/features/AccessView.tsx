@@ -63,7 +63,7 @@ function ServiceMark({ id }: { id: ServiceId }): JSX.Element {
 
 /**
  * Access — how this server is reached from outside. The inverse of playback: one
- * card per interface, each showing its state and its own settings inline. Most
+ * row per interface, each showing its state and its own settings inline. Most
  * serve content (the library, radio, streaming services); MQTT is the exception,
  * publishing zone state outward for home automation to consume.
  * Deliberately data-driven so a new interface slots in without touching the
@@ -359,54 +359,65 @@ export default function AccessView(): JSX.Element {
       {accessTab === 'accounts' ? <AccountsSection /> : null}
 
       {accessTab === 'connections' ? (
-        <div className="access-grid">
-          {ORDER.map((id) => {
-            const on = isOn[id];
-            // Loxone follows the integration switch on Players, so here it only reports.
-            const readOnly = id === 'loxone';
-            const extras = renderExtras(id);
-            const pending = pendingLabel(id);
-            // Services switched from another screen say so, since they have no toggle here.
-            const hint = t(`access.services.${id}.hint`, { defaultValue: '' });
-            return (
-              <article key={id} className={`access-card${on ? ' is-on' : ''}`}>
-                <div className="access-card__head">
-                  <span className="access-card__icon" aria-hidden="true">
-                    <ServiceMark id={id} />
-                  </span>
-                  <h2 className="access-card__name">{t(`access.services.${id}.name`)}</h2>
-                  {readOnly ? (
-                    <span className={`setup-badge${on ? ' setup-badge--ok' : ''}`}>
-                      {on ? t('access.on') : t('access.off')}
+        <section className="setup-section">
+          <ul className="setup-upd-list">
+            {ORDER.map((id) => {
+              const on = isOn[id];
+              // Loxone follows the integration switch on Players, so here it only reports.
+              const readOnly = id === 'loxone';
+              const extras = renderExtras(id);
+              const pending = pendingLabel(id);
+              // Services switched from another screen say so, since they have no toggle here.
+              const hint = t(`access.services.${id}.hint`, { defaultValue: '' });
+              return (
+                <li key={id} className={`setup-upd-row access-row${on ? ' is-on' : ''}`}>
+                  <div className="setup-upd-row__main access-row__main">
+                    <span className="setup-upd-row__icon access-row__icon" aria-hidden="true">
+                      <ServiceMark id={id} />
                     </span>
-                  ) : (
-                    <button
-                      type="button"
-                      className={`setup-toggle${on ? ' is-on' : ''}`}
-                      aria-label={t(`access.services.${id}.name`)}
-                      aria-pressed={on}
-                      disabled={saving !== null}
-                      onClick={() => void toggleService(id, !on)}
-                    />
-                  )}
-                </div>
+                    <div className="setup-upd-row__info">
+                      <h2 className="setup-upd-row__name">{t(`access.services.${id}.name`)}</h2>
+                      <p className="setup-upd-row__desc">{t(`access.services.${id}.purpose`)}</p>
+                    </div>
+                    <div className="setup-upd-row__action">
+                      <span className={`setup-upd-status${on ? ' setup-upd-status--ok' : ''}`}>
+                        {on && readOnly ? (
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                        ) : null}
+                        {on ? t('access.on') : t('access.off')}
+                      </span>
+                      {readOnly ? null : (
+                        <button
+                          type="button"
+                          className={`setup-toggle${on ? ' is-on' : ''}`}
+                          aria-label={t(`access.services.${id}.name`)}
+                          aria-pressed={on}
+                          disabled={saving !== null}
+                          onClick={() => void toggleService(id, !on)}
+                        />
+                      )}
+                    </div>
+                  </div>
 
-                <p className="access-card__desc">{t(`access.services.${id}.purpose`)}</p>
-
-                {hint ? <p className="access-card__hint">{hint}</p> : null}
-
-                {pending ? (
-                  <span className="access-pending">
-                    <span className="access-pending__dot" aria-hidden="true" />
-                    {pending}
-                  </span>
-                ) : null}
-
-                {extras ? <div className="access-card__extras">{extras}</div> : null}
-              </article>
-            );
-          })}
-        </div>
+                  {hint || pending || extras ? (
+                    <div className="setup-upd-row__note access-row__note">
+                      {hint ? <p className="access-row__hint">{hint}</p> : null}
+                      {pending ? (
+                        <span className="access-pending">
+                          <span className="access-pending__dot" aria-hidden="true" />
+                          {pending}
+                        </span>
+                      ) : null}
+                      {extras ? <div className="access-row__extras">{extras}</div> : null}
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       ) : null}
 
       {brokerOpen && mqtt ? (

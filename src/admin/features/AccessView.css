@@ -19,98 +19,64 @@
   white-space: nowrap;
 }
 
-.access-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 14px;
+/* One row per interface, in the list every Setup tab uses: what it is, whether it is
+   serving, and its switch. What belongs to a serving interface sits under its row. */
+.access-row .access-row__main {
+  grid-template-columns: 40px minmax(0, 1fr) auto;
 }
 
-.access-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  padding: 18px;
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
-  overflow: hidden;
-  transition: border-color 0.18s ease;
+/* On a phone the switch stays beside the name, where the thumb expects it. */
+@media (max-width: 640px) {
+  .setup-upd-row.access-row .access-row__main .setup-upd-row__info {
+    grid-column: 2;
+  }
+  .setup-upd-row.access-row .access-row__main .setup-upd-row__action {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: start;
+  }
+  .access-row .setup-upd-status:not(:only-child) {
+    display: none;
+  }
 }
 
-/* A faint top edge that lights up once the interface is serving. */
-.access-card::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, var(--accent), transparent);
-  opacity: 0;
-  transition: opacity 0.25s ease;
-}
-.access-card.is-on::before {
-  opacity: 0.7;
-}
-.access-card.is-on {
-  border-color: color-mix(in srgb, var(--accent) 24%, var(--border-soft));
+.access-row .setup-upd-row__name,
+.access-row .setup-upd-row__desc {
+  margin: 0;
 }
 
-.access-card__head {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  margin-bottom: 12px;
+.access-row .setup-upd-row__desc {
+  max-width: 96ch;
 }
 
-.access-card__icon {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text-muted);
+.access-row__icon {
   transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
 }
-.access-card__icon img,
-.access-card__icon svg {
+
+.access-row__icon img,
+.access-row__icon svg {
   width: 18px;
   height: 18px;
   object-fit: contain;
 }
-.access-card.is-on .access-card__icon {
+
+.access-row.is-on .access-row__icon {
   color: var(--accent);
   border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
   background: var(--accent-soft);
 }
 
-.access-card__name {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  font-size: var(--fs-md);
-  font-weight: 650;
-  line-height: 1.3;
-}
-.access-card__head .setup-toggle,
-.access-card__head .setup-badge {
-  flex: none;
-}
-
-.access-card__desc {
-  margin: 0;
-  font-size: var(--fs-sm);
-  line-height: 1.55;
-  color: var(--text-muted);
+.access-row__note {
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: -4px;
 }
 
 /* Where to switch a service that has no toggle here. */
-.access-card__hint {
+.access-row__hint {
   display: flex;
   gap: 7px;
-  margin: 11px 0 0;
+  margin: 0;
   padding-left: 10px;
   border-left: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
   font-size: var(--fs-xs);
@@ -124,7 +90,6 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  margin-top: 12px;
   padding: 3px 10px 3px 8px;
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--warn) 14%, transparent);
@@ -147,10 +112,10 @@
   .access-pending__dot { animation: none; }
 }
 
-/* Settings for this interface, pinned to the bottom so footers line up. */
-.access-card__extras {
-  margin-top: auto;
-  padding-top: 16px;
+/* Settings for this interface, under its row. */
+.access-row__extras {
+  max-width: 100%;
+  min-width: min(420px, 100%);
 }
 
 /* ---- Copyable address: one row, truncating rather than wrapping ---- */
