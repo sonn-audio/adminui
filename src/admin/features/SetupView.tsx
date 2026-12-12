@@ -38,7 +38,7 @@ import { useServerControl } from '../components/ServerControl';
 import InlineState from '../components/InlineState';
 import type { OpenAiTtsFormat, RootConfig } from '../types/config';
 import { copyText } from '../utils/clipboard';
-import { formatDuration, formatTimestamp } from '../utils/format';
+import { formatDuration, formatRelativeTime, formatTimestamp } from '../utils/format';
 import AlertsManager from './alerts/AlertsManager';
 
 type SetupConfig = {
@@ -192,7 +192,7 @@ function writeShowDevBuilds(on: boolean): void {
 }
 
 export default function SetupView(): JSX.Element {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [data, setData] = React.useState<SetupConfig | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -233,6 +233,9 @@ export default function SetupView(): JSX.Element {
   const [serverVersionsState, setServerVersionsState] = React.useState<'idle' | 'loading' | 'failed'>('idle');
   const [serverVersionsOpen, setServerVersionsOpen] = React.useState(false);
   const [serverVersionsAll, setServerVersionsAll] = React.useState(false);
+  // The list of components: null until the user opens or closes it, and until then open
+  // exactly when one of them has an update.
+  const [componentsOpen, setComponentsOpen] = React.useState<boolean | null>(null);
   const [showDevBuilds, setShowDevBuilds] = React.useState(readShowDevBuilds);
   // The server lists dev builds only on an installation that follows dev, but names the newest
   // one in its tags. The opt-in adds that one, which is the build a fix is tested on.
@@ -501,6 +504,9 @@ export default function SetupView(): JSX.Element {
   // The channel this install follows, from the server when it says so and otherwise from
   // what the build calls itself.
   const coreChannel = latest.coreChannel ?? status?.buildChannel ?? null;
+  // The version the Update button installs: what the server offers this install, and on
+  // older servers, which offer nothing, the newest release of the channel it is on.
+  const coreTarget = coreOffered ?? (coreIsPrerelease ? latestCorePrerelease : latestCoreRelease);
   const coreOutdated = coreOffered
     ? versionLabel !== '—' && compareSemver(versionLabel, coreOffered) === -1
     : coreComparison === -1 || corePrereleaseComparison === -1;
@@ -556,9 +562,14 @@ export default function SetupView(): JSX.Element {
     return current && latestVer ? compareSemver(current, latestVer) === -1 : false;
   });
   const hasUpdates = Boolean(coreOutdated || uiOutdated || playerOutdated || componentOutdated);
-  const updatesCheckedLabel = updatesCheckedAt ? formatTimestamp(updatesCheckedAt) ?? updatesCheckedAt : t('setup.updates.notCheckedYet');
+  const updatesCheckedLabel = updatesCheckedAt ? formatTimestamp(updatesCheckedAt) ?? updatesCheckedAt : null;
   const updatesSummaryTone = !updatesCheckedAt ? 'neutral' : hasUpdates ? 'warn' : 'ok';
-  const updatesSummaryLabel = !updatesCheckedAt ? t('setup.updates.notChecked') : hasUpdates ? t('setup.updates.available') : t('setup.updates.upToDate');
+  const updatesCheckedAgo = formatRelativeTime(updatesCheckedAt, i18n.language);
+  const updatesCheckedText = !updatesCheckedAt
+    ? null
+    : updatesCheckedAgo
+      ? t('setup.updates.checkedAgo', { value: updatesCheckedAgo })
+      : t('setup.updates.checkedJustNow');
   const ttsMqttPort = Number(ttsDraft.loxberry.mqttPort);
   const ttsProviderValid =
     ttsDraft.type === 'internal'
@@ -598,6 +609,14 @@ export default function SetupView(): JSX.Element {
     });
   const componentsOutdatedCount = componentRows.filter((row) => row.isOutdated).length;
   const componentsInstalledCount = componentRows.filter((row) => row.installed).length;
+  const componentsPanelOpen = componentsOpen ?? componentsOutdatedCount > 0;
+  const updatesCount =
+    (coreOutdated ? 1 : 0) + (uiOutdated ? 1 : 0) + (playerOutdated ? 1 : 0) + componentsOutdatedCount;
+  const updatesHeadline = !updatesCheckedAt
+    ? t('setup.updates.notChecked')
+    : updatesCount > 0
+      ? t('setup.updates.availableCount', { count: updatesCount })
+      : t('setup.updates.allUpToDate');
 
   const coreCurrentTag = versionLabel !== '—' ? normalizeTag(versionLabel) : '';
   const coreLatestPrereleaseTag = latestCorePrerelease ? normalizeTag(latestCorePrerelease) : '';
@@ -750,8 +769,7 @@ export default function SetupView(): JSX.Element {
     // servers offer nothing, and there the channel the UI resolved stands in: a prerelease
     // install targets the latest pre, otherwise the latest stable. The backend re-resolves
     // when no tag is given, so an unknown target simply falls through to channel detection.
-    const target =
-      chosenVersion ?? coreOffered ?? (coreIsPrerelease ? latestCorePrerelease : latestCoreRelease);
+    const target = chosenVersion ?? coreTarget;
     const releaseTag = target ? `v${target}` : undefined;
     const chosenEntry = chosenVersion
       ? listedVersions.find((entry) => entry.version === chosenVersion)
@@ -825,11 +843,133 @@ export default function SetupView(): JSX.Element {
     }
   }
 
-  // Renders one web-app row (Admin UI / Player) for the Web apps tile: icon, name + version, and a
-  // status chip — an Update button when outdated, a Reload/Updated chip just after updating, a green
-  // "up to date" chip when the latest is known and matches, or a muted "unknown" before a check.
+  // One row of the Updates list: what it is, which version runs, and what can be done about
+  // it. Every part of the AudioServer reads the same way, so the eye only has to find the
+  // row that offers something. A row with `toggle` is a button that opens `panel` below it.
+  function renderUpdateRow(cfg: {
+    icon: React.ReactNode;
+    name: string;
+    desc: string;
+    version?: React.ReactNode;
+    action?: React.ReactNode;
+    /** Said under the row: what an update does, or what went wrong with the last one. */
+    note?: React.ReactNode;
+    toggle?: { open: boolean; onToggle: () => void };
+    panel?: React.ReactNode;
+  }): JSX.Element {
+    const cells = (
+      <>
+        <span className="setup-upd-row__icon" aria-hidden="true">
+          {cfg.icon}
+        </span>
+        <span className="setup-upd-row__info">
+          <span className="setup-upd-row__name">{cfg.name}</span>
+          <span className="setup-upd-row__desc">{cfg.desc}</span>
+        </span>
+        <span className="setup-upd-row__version">{cfg.version}</span>
+        <span className="setup-upd-row__action">{cfg.action}</span>
+        {/* Its column is there in every row, so the states line up whether or not a row opens. */}
+        <span className="setup-upd-row__chevron" aria-hidden="true">
+          {cfg.toggle ? (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="9 6 15 12 9 18" />
+            </svg>
+          ) : null}
+        </span>
+      </>
+    );
+    return (
+      <li className="setup-upd-row">
+        {cfg.toggle ? (
+          <button
+            type="button"
+            className="setup-upd-row__main setup-upd-row__main--toggle"
+            aria-expanded={cfg.toggle.open}
+            onClick={cfg.toggle.onToggle}
+          >
+            {cells}
+          </button>
+        ) : (
+          <div className="setup-upd-row__main">{cells}</div>
+        )}
+        {cfg.note ? <div className="setup-upd-row__note">{cfg.note}</div> : null}
+        {cfg.toggle?.open && cfg.panel ? <div className="setup-upd-row__panel">{cfg.panel}</div> : null}
+      </li>
+    );
+  }
+
+  // The state of a row that has nothing to press: a tick when it is current, amber when
+  // something stands in the way, plain text when there is nothing to say either way.
+  function renderUpdateStatus(tone: 'ok' | 'warn' | 'neutral', label: string, title?: string): JSX.Element {
+    return (
+      <span className={`setup-upd-status setup-upd-status--${tone}`} title={title}>
+        {tone === 'ok' ? (
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+        ) : null}
+        {label}
+      </span>
+    );
+  }
+
+  // The installed version, and the one an update leads to when there is one. A version that
+  // has release notes links to them.
+  function renderUpdateVersion(cfg: {
+    current: string;
+    currentHref?: string | null;
+    channel?: string | null;
+    next?: string | null;
+    nextHref?: string | null;
+  }): JSX.Element {
+    return (
+      <span className="setup-upd-ver">
+        {cfg.currentHref && !cfg.next ? (
+          <a href={cfg.currentHref} target="_blank" rel="noreferrer">
+            {cfg.current}
+          </a>
+        ) : (
+          <span className={cfg.next ? 'setup-upd-ver__old' : undefined}>{cfg.current}</span>
+        )}
+        {cfg.channel ? <span className={`setup-channel setup-channel--${cfg.channel}`}>{cfg.channel}</span> : null}
+        {cfg.next ? (
+          <>
+            <span className="setup-upd-ver__arrow" aria-hidden="true">
+              →
+            </span>
+            {cfg.nextHref ? (
+              <a className="setup-upd-ver__new" href={cfg.nextHref} target="_blank" rel="noreferrer">
+                {cfg.next}
+              </a>
+            ) : (
+              <span className="setup-upd-ver__new">{cfg.next}</span>
+            )}
+          </>
+        ) : null}
+      </span>
+    );
+  }
+
+  function renderUpdateButton(updating: boolean, onClick: () => void, disabled = false): JSX.Element {
+    return (
+      <button
+        type="button"
+        className="setup-btn setup-btn--primary"
+        disabled={updating || disabled}
+        onClick={onClick}
+      >
+        {updating ? <span className="setup-upd-spinner" aria-hidden="true" /> : null}
+        {updating ? t('setup.updates.updating') : t('setup.updates.update')}
+      </button>
+    );
+  }
+
+  // One web app (Admin UI / Player) as a row of the Updates list: an Update button when a
+  // newer bundle can be installed, a Reload button just after the console replaced itself,
+  // a tick when the latest is known and matches, and "unknown" before a check.
   function renderWebApp(cfg: {
     name: string;
+    desc: string;
     icon: React.ReactNode;
     current: string;
     latest: string | null;
@@ -844,65 +984,43 @@ export default function SetupView(): JSX.Element {
     /** Said when the bundle on disk is the wrong one for this core, either way round. */
     warning?: string | null;
   }): JSX.Element {
-    return (
-      <div className="setup-webapp">
-        <span className="setup-webapp__icon" aria-hidden="true">{cfg.icon}</span>
-        <div className="setup-webapp__meta">
-          <span className="setup-webapp__name">{cfg.name}</span>
-          <span className="setup-webapp__ver">
-            {cfg.current}
-            {cfg.latest ? (
-              <>
-                {' → '}
-                <a href={cfg.releasesUrl} target="_blank" rel="noreferrer">
-                  v{cfg.latest}
-                </a>
-              </>
-            ) : null}
-          </span>
-          {cfg.warning ? <span className="setup-webapp__warning">{cfg.warning}</span> : null}
-        </div>
-        <div className="setup-webapp__action">
-          {cfg.blockedBy ? (
-            // Not a disabled button: a control that cannot be pressed still reads as an
-            // offer. The sentence says what to do instead, and the core's own row above is
-            // where doing it starts.
-            <span
-              className="setup-webapp__chip setup-webapp__chip--blocked"
-              title={t('setup.updates.needsCoreTitle', { version: cfg.blockedBy })}
-            >
-              {t('setup.updates.needsCore', { version: cfg.blockedBy })}
-            </span>
-          ) : cfg.canUpdate ? (
-            <button
-              type="button"
-              className="setup-btn setup-btn--primary"
-              disabled={cfg.updating}
-              onClick={() => void cfg.onUpdate()}
-            >
-              {cfg.updating ? t('setup.updates.updating') : t('setup.updates.update')}
-            </button>
-          ) : cfg.updatedAt && cfg.onReload ? (
-            <a
-              href="#"
-              className="setup-webapp__chip setup-webapp__chip--ok"
-              onClick={(e) => {
-                e.preventDefault();
-                cfg.onReload?.();
-              }}
-            >
-              {t('setup.updates.reload')}
-            </a>
-          ) : cfg.updatedAt ? (
-            <span className="setup-webapp__chip setup-webapp__chip--ok">{t('setup.updates.updated')}</span>
-          ) : cfg.latest ? (
-            <span className="setup-webapp__chip setup-webapp__chip--ok">{t('setup.updates.upToDate')}</span>
-          ) : (
-            <span className="setup-webapp__chip setup-webapp__chip--muted">{t('setup.updates.unknown')}</span>
-          )}
-        </div>
-      </div>
-    );
+    const pending = Boolean(cfg.latest) && (cfg.canUpdate || Boolean(cfg.blockedBy)) && !cfg.updatedAt;
+    return renderUpdateRow({
+      icon: cfg.icon,
+      name: cfg.name,
+      desc: cfg.desc,
+      version: renderUpdateVersion({
+        current: cfg.current,
+        currentHref: cfg.latest ? cfg.releasesUrl : null,
+        next: pending ? `v${cfg.latest}` : null,
+        nextHref: cfg.releasesUrl,
+      }),
+      action: cfg.updatedAt ? (
+        cfg.onReload ? (
+          <button type="button" className="setup-btn setup-btn--primary" onClick={cfg.onReload}>
+            {t('setup.updates.reload')}
+          </button>
+        ) : (
+          renderUpdateStatus('ok', t('setup.updates.updated'))
+        )
+      ) : cfg.blockedBy ? (
+        // Not a disabled button: a control that cannot be pressed still reads as an
+        // offer. The sentence says what to do instead, and the core's own row above is
+        // where doing it starts.
+        renderUpdateStatus(
+          'warn',
+          t('setup.updates.needsCore', { version: cfg.blockedBy }),
+          t('setup.updates.needsCoreTitle', { version: cfg.blockedBy }),
+        )
+      ) : cfg.canUpdate ? (
+        renderUpdateButton(cfg.updating, () => void cfg.onUpdate())
+      ) : cfg.latest ? (
+        renderUpdateStatus('ok', t('setup.updates.upToDate'))
+      ) : (
+        renderUpdateStatus('neutral', t('setup.updates.unknown'))
+      ),
+      note: cfg.warning ? <p className="setup-update__notice">{cfg.warning}</p> : null,
+    });
   }
 
   async function handleComponentUpdate(name: string, latest: string | null): Promise<void> {
@@ -1229,16 +1347,6 @@ export default function SetupView(): JSX.Element {
           <h1 className="setup-title">{subTabTitle}</h1>
           <p className="setup-subtitle">{subTabSubtitle}</p>
         </div>
-        {subTabKey === 'updates' ? (
-          <button
-            type="button"
-            className="setup-btn setup-btn--primary"
-            disabled={updatesChecking}
-            onClick={() => void handleManualCheck()}
-          >
-            {updatesChecking ? t('setup.checking') : t('setup.checkForUpdates')}
-          </button>
-        ) : null}
       </header>
 
       <SubTabs
@@ -2074,101 +2182,128 @@ export default function SetupView(): JSX.Element {
 
       {displayedSetupTab === 'updates' ? (
         <>
-          <section className="setup-section">
-            <header className="setup-section__head">
-              <div className="setup-section__head-main">
-                <span className="setup-section__eyebrow setup-section__eyebrow--info">{t('setup.updates.eyebrow')}</span>
-                <h2 className="setup-section__title">{t('setup.updates.title')}</h2>
-                <p className="setup-section__desc">
-                  {t('setup.updates.desc')}
-                </p>
-              </div>
-            </header>
-
-            <div className="setup-updates-status">
-              <span
-                className={`setup-badge${
-                  updatesSummaryTone === 'ok'
-                    ? ' setup-badge--ok'
-                    : updatesSummaryTone === 'warn'
-                      ? ' setup-badge--warn'
-                      : ''
-                }`}
-              >
-                {updatesSummaryLabel}
-              </span>
-              <span className="setup-updates-last">{t('setup.updates.lastCheck', { value: updatesCheckedLabel })}</span>
+          {/* The answer first: is there anything to do, and how fresh is that answer. */}
+          <section className={`setup-section setup-upd-hero setup-upd-hero--${updatesSummaryTone}`}>
+            <span className="setup-upd-hero__icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                {updatesSummaryTone === 'ok' ? (
+                  <polyline points="20 6 9 17 4 12" />
+                ) : updatesSummaryTone === 'warn' ? (
+                  <>
+                    <line x1="12" y1="19" x2="12" y2="5" />
+                    <polyline points="5 12 12 5 19 12" />
+                  </>
+                ) : (
+                  <>
+                    <polyline points="23 4 23 10 17 10" />
+                    <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+                  </>
+                )}
+              </svg>
+            </span>
+            <div className="setup-upd-hero__text" role="status">
+              <h2 className="setup-upd-hero__title">{updatesHeadline}</h2>
+              <p className="setup-upd-hero__sub">
+                {updatesCheckedText ? (
+                  <>
+                    <span title={updatesCheckedLabel ?? undefined}>{updatesCheckedText}</span>
+                    {' · '}
+                  </>
+                ) : null}
+                {t('setup.updates.autoCheck')}
+              </p>
             </div>
+            <button
+              type="button"
+              className="setup-btn"
+              disabled={updatesChecking}
+              onClick={() => void handleManualCheck()}
+            >
+              {updatesChecking ? <span className="setup-upd-spinner" aria-hidden="true" /> : null}
+              {updatesChecking ? t('setup.checking') : t('setup.checkNow')}
+            </button>
+          </section>
 
-            <div className="setup-update-cards">
+          <section className="setup-section">
+            <ul className="setup-upd-list">
               {/* Server core */}
-              <article className="setup-update">
-                <header className="setup-update__head">
-                  <div>
-                    <h3 className="setup-update__title">{t('setup.updates.coreTitle')}</h3>
-                    <p className="setup-update__desc">{t('setup.updates.coreDesc')}</p>
-                  </div>
-                  <span
-                    className={`setup-badge${
-                      coreTone === 'ok' ? ' setup-badge--ok' : coreTone === 'warn' ? ' setup-badge--warn' : ''
-                    }`}
-                    title={coreBadgeTitle}
-                  >
-                    {coreLabel}
-                  </span>
-                </header>
-                <div className="setup-update__body">
-                  <div className="setup-update__row">
-                    <span className="setup-update__label">{t('setup.updates.current')}</span>
-                    <span className="setup-update__value setup-update__value--chipped">
-                      {versionLabel !== '—' ? `v${versionLabel}` : '—'}
-                      {coreChannel ? (
-                        <span className={`setup-channel setup-channel--${coreChannel}`}>{coreChannel}</span>
-                      ) : null}
-                    </span>
-                  </div>
-                  {coreOffered ? (
-                    <div className="setup-update__row">
-                      <span className="setup-update__label">{t('setup.updates.latest')}</span>
-                      <span className="setup-update__value">
-                        {coreChannel === 'dev' ? (
-                          `v${coreOffered}`
-                        ) : (
-                          <a
-                            href={`https://github.com/sonn-audio/core/releases/tag/v${coreOffered}`}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            v{coreOffered}
-                          </a>
-                        )}
-                      </span>
-                    </div>
+              {renderUpdateRow({
+                icon: (
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="2" y="3" width="20" height="7" rx="2" ry="2" />
+                    <rect x="2" y="14" width="20" height="7" rx="2" ry="2" />
+                    <line x1="6" y1="6.5" x2="6.01" y2="6.5" />
+                    <line x1="6" y1="17.5" x2="6.01" y2="17.5" />
+                  </svg>
+                ),
+                name: t('setup.updates.coreTitle'),
+                desc: t('setup.updates.coreDesc'),
+                version: renderUpdateVersion({
+                  current: versionLabel !== '—' ? `v${versionLabel}` : '—',
+                  channel: coreChannel,
+                  next: coreOutdated && coreTarget && !serverUpdatedAt ? `v${coreTarget}` : null,
+                  // A dev build is not a GitHub release, so there are no notes to link to.
+                  nextHref:
+                    coreOffered && coreChannel === 'dev'
+                      ? null
+                      : `https://github.com/sonn-audio/core/releases/tag/v${coreTarget}`,
+                }),
+                action: serverUpdatedAt ? (
+                  restartSupervised ? (
+                    <button type="button" className="setup-btn setup-btn--primary" onClick={handleAdminUiReload}>
+                      {t('setup.updates.reload')}
+                    </button>
                   ) : (
+                    renderUpdateStatus('warn', t('setup.updates.restartNeeded'))
+                  )
+                ) : coreOutdated ? (
+                  renderUpdateButton(serverUpdating, () => void handleServerUpdate())
+                ) : (
+                  renderUpdateStatus(coreTone, coreLabel, coreBadgeTitle)
+                ),
+                note:
+                  status?.coreUpdateFailed || serverUpdatedAt || coreOutdated || !coreOffered ? (
                     <>
-                      <div className="setup-update__row">
-                        <span className="setup-update__label">{t('setup.updates.latestStable')}</span>
-                        <span className="setup-update__value">
+                      {status?.coreUpdateFailed ? (
+                        <p className="setup-update__notice" role="status">
+                          {t('setup.updates.coreUpdateFailed', {
+                            version: status.coreUpdateFailed,
+                            running: versionLabel,
+                          })}
+                        </p>
+                      ) : null}
+                      {serverUpdatedAt ? (
+                        <p className="setup-update__hint">
+                          {restartSupervised
+                            ? t('setup.updates.serverRestartingMessage')
+                            : t('setup.updates.serverRestartManualMessage')}
+                        </p>
+                      ) : coreOutdated ? (
+                        <p className="setup-update__hint">{coreUpdateHint}</p>
+                      ) : null}
+                      {/* An older server names no version of its own to install, so what GitHub
+                          lists is shown instead. */}
+                      {!coreOffered ? (
+                        <p className="setup-update__hint setup-upd-releases">
                           {latestCoreRelease ? (
-                            <a
-                              href={`https://github.com/sonn-audio/core/releases/tag/v${latestCoreRelease}`}
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              v{latestCoreRelease}
-                            </a>
+                            <span>
+                              {t('setup.updates.latestStable')}{' '}
+                              <a
+                                href={`https://github.com/sonn-audio/core/releases/tag/v${latestCoreRelease}`}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                v{latestCoreRelease}
+                              </a>
+                            </span>
                           ) : (
                             <a href="https://github.com/sonn-audio/core/releases" target="_blank" rel="noreferrer">
                               {t('setup.updates.viewReleases')}
                             </a>
                           )}
-                        </span>
-                      </div>
-                      {coreIsPrerelease || !latestCoreRelease ? (
-                        <div className="setup-update__row">
-                          <span className="setup-update__label">{t('setup.updates.latestPre')}</span>
-                          <span className="setup-update__value">
-                            {latestCorePrerelease ? (
+                          {(coreIsPrerelease || !latestCoreRelease) && latestCorePrerelease ? (
+                            <span>
+                              {t('setup.updates.latestPre')}{' '}
                               <a
                                 href={`https://github.com/sonn-audio/core/releases/tag/v${latestCorePrerelease}`}
                                 target="_blank"
@@ -2176,65 +2311,143 @@ export default function SetupView(): JSX.Element {
                               >
                                 v{latestCorePrerelease}
                               </a>
-                            ) : (
-                              '—'
-                            )}
-                          </span>
-                        </div>
+                            </span>
+                          ) : null}
+                        </p>
                       ) : null}
                     </>
-                  )}
-                </div>
-                {status?.coreUpdateFailed ? (
-                  <p className="setup-update__notice" role="status">
-                    {t('setup.updates.coreUpdateFailed', {
-                      version: status.coreUpdateFailed,
-                      running: versionLabel,
-                    })}
-                  </p>
-                ) : null}
-                {serverUpdatedAt ? (
-                  <div className="setup-update__foot setup-update__foot--actions">
-                    {restartSupervised ? (
-                      <button type="button" className="setup-btn setup-btn--primary" onClick={handleAdminUiReload}>
-                        {t('setup.updates.reload')}
-                      </button>
-                    ) : null}
-                    <span className="setup-update__hint">
-                      {restartSupervised
-                        ? t('setup.updates.serverRestartingMessage')
-                        : t('setup.updates.serverRestartManualMessage')}
+                  ) : null,
+              })}
+
+              {renderWebApp({
+                name: t('setup.updates.uiTitle'),
+                desc: t('setup.updates.uiDesc'),
+                icon: (
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+                    <line x1="8" y1="21" x2="16" y2="21" />
+                    <line x1="12" y1="17" x2="12" y2="21" />
+                  </svg>
+                ),
+                current: `v${uiInstalled}`,
+                latest: uiTrack.latest,
+                releasesUrl: uiTrack.latest
+                  ? `https://github.com/sonn-audio/adminui/releases/tag/v${uiTrack.latest}`
+                  : 'https://github.com/sonn-audio/adminui/releases',
+                canUpdate: Boolean(uiOutdated),
+                blockedBy: uiTrack.blockedBy,
+                warning: consoleTooOld
+                  ? t('setup.updates.consoleTooOld', { version: status?.requires?.adminUi ?? '' })
+                  : consoleAheadOfCore
+                    ? t('setup.updates.bundleAheadOfCore', { version: status?.adminUi?.minCore ?? '' })
+                    : null,
+                updating: adminUiUpdating,
+                updatedAt: adminUiUpdatedAt,
+                onUpdate: handleAdminUiUpdate,
+                onReload: handleAdminUiReload,
+              })}
+
+              {renderWebApp({
+                name: t('setup.updates.playerTitle'),
+                desc: t('setup.updates.playerDesc'),
+                icon: (
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <polygon points="5 3 19 12 5 21 5 3" />
+                  </svg>
+                ),
+                current: playerInstalled ? `v${playerInstalled}` : '—',
+                latest: playerTrack.latest,
+                releasesUrl: playerTrack.latest
+                  ? `https://github.com/sonn-audio/player/releases/tag/v${playerTrack.latest}`
+                  : 'https://github.com/sonn-audio/player/releases',
+                canUpdate: Boolean(playerOutdated || (playerTrack.latest && !playerInstalled)),
+                blockedBy: playerTrack.blockedBy,
+                warning: playerTooOld
+                  ? t('setup.updates.playerTooOld', { version: status?.requires?.player ?? '' })
+                  : playerAheadOfCore
+                    ? t('setup.updates.bundleAheadOfCore', { version: status?.player?.minCore ?? '' })
+                    : null,
+                updating: playerUpdating,
+                updatedAt: playerUpdatedAt,
+                onUpdate: handlePlayerUpdate,
+              })}
+
+              {/* Components: one row for all of them, each package a line inside it. Open by
+                  itself when one of them has an update, since that is where its button is. */}
+              {renderUpdateRow({
+                icon: (
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                    <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                    <line x1="12" y1="22.08" x2="12" y2="12" />
+                  </svg>
+                ),
+                name: t('setup.updates.componentsTitle'),
+                desc: t('setup.updates.componentsDesc'),
+                version:
+                  componentsInstalledCount > 0 ? (
+                    <span className="setup-upd-ver setup-upd-ver--plain">
+                      {t('setup.updates.componentsCount', { count: componentsInstalledCount })}
                     </span>
-                  </div>
-                ) : coreOutdated ? (
-                  <div className="setup-update__foot setup-update__foot--actions">
-                    <button
-                      type="button"
-                      className="setup-btn setup-btn--primary"
-                      onClick={() => void handleServerUpdate()}
-                      disabled={serverUpdating}
-                    >
-                      {serverUpdating ? t('setup.updates.updating') : t('setup.updates.update')}
-                    </button>
-                    <span className="setup-update__hint">{coreUpdateHint}</span>
-                  </div>
-                ) : null}
-                <div className="setup-versions">
-                  <button
-                    type="button"
-                    className="setup-versions__toggle"
-                    aria-expanded={serverVersionsOpen}
-                    onClick={() => {
-                      setServerVersionsOpen((open) => !open);
-                      if (!serverVersionsOpen) void loadServerVersions();
-                    }}
-                  >
-                    <span>{t('setup.updates.otherVersions')}</span>
-                    <span className="setup-versions__chevron" aria-hidden="true">
-                      ›
-                    </span>
-                  </button>
-                  {serverVersionsOpen ? (
+                  ) : null,
+                action:
+                  componentsOutdatedCount > 0
+                    ? renderUpdateStatus('warn', t('setup.updates.updatesCount', { count: componentsOutdatedCount }))
+                    : renderUpdateStatus(componentsTone, componentsLabel),
+                toggle: {
+                  open: componentsPanelOpen,
+                  onToggle: () => setComponentsOpen(!componentsPanelOpen),
+                },
+                panel: (
+                  <>
+                    <ul className="setup-upd-sublist">
+                      {componentRows.map((row) => (
+                        <li key={row.name} className="setup-upd-sub">
+                          <span className="setup-upd-sub__name">{row.name}</span>
+                          {renderUpdateVersion({
+                            current: row.installed ? `v${row.installed}` : '—',
+                            next: row.isOutdated && row.latest ? `v${row.latest}` : null,
+                          })}
+                          <span className="setup-upd-sub__action">
+                            {row.isOutdated
+                              ? renderUpdateButton(Boolean(componentUpdatingByName[row.name]), () =>
+                                  void handleComponentUpdate(row.name, row.latest),
+                                )
+                              : row.installed && row.latest
+                                ? renderUpdateStatus('ok', t('setup.updates.upToDate'))
+                                : null}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="setup-update__hint">{componentUpdateHint}</p>
+                  </>
+                ),
+              })}
+            </ul>
+          </section>
+
+          {/* Other versions of the core: closed by default, since most visits never need it. */}
+          <section className="setup-section">
+            <ul className="setup-upd-list">
+              {renderUpdateRow({
+                icon: (
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="1 4 1 10 7 10" />
+                    <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+                    <polyline points="12 7 12 12 15 14" />
+                  </svg>
+                ),
+                name: t('setup.updates.otherVersions'),
+                desc: t('setup.updates.otherVersionsDesc'),
+                toggle: {
+                  open: serverVersionsOpen,
+                  onToggle: () => {
+                    setServerVersionsOpen((open) => !open);
+                    if (!serverVersionsOpen) void loadServerVersions();
+                  },
+                },
+                panel: (
                     <div className="setup-versions__panel">
                       <p className="setup-update__hint">{t('setup.updates.chooseVersionHint')}</p>
                       {serverVersions && serverVersions.channel !== 'dev' ? (
@@ -2331,137 +2544,9 @@ export default function SetupView(): JSX.Element {
                         </>
                       ) : null}
                     </div>
-                  ) : null}
-                </div>
-              </article>
-
-              {/* Web apps (Admin UI + Player) */}
-              <article className="setup-update">
-                <header className="setup-update__head">
-                  <div>
-                    <h3 className="setup-update__title">{t('setup.updates.webTitle')}</h3>
-                    <p className="setup-update__desc">{t('setup.updates.webDesc')}</p>
-                  </div>
-                  <span
-                    className={`setup-badge${
-                      webTone === 'ok' ? ' setup-badge--ok' : webTone === 'warn' ? ' setup-badge--warn' : ''
-                    }`}
-                  >
-                    {webLabel}
-                  </span>
-                </header>
-                <div className="setup-update__body setup-update__weblist">
-                  {renderWebApp({
-                    name: t('setup.updates.uiTitle'),
-                    icon: (
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
-                        <line x1="8" y1="21" x2="16" y2="21" />
-                        <line x1="12" y1="17" x2="12" y2="21" />
-                      </svg>
-                    ),
-                    current: `v${uiInstalled}`,
-                    latest: uiTrack.latest,
-                    releasesUrl: uiTrack.latest
-                      ? `https://github.com/sonn-audio/adminui/releases/tag/v${uiTrack.latest}`
-                      : 'https://github.com/sonn-audio/adminui/releases',
-                    canUpdate: Boolean(uiOutdated),
-                    blockedBy: uiTrack.blockedBy,
-                    warning: consoleTooOld
-                      ? t('setup.updates.consoleTooOld', { version: status?.requires?.adminUi ?? '' })
-                      : consoleAheadOfCore
-                        ? t('setup.updates.bundleAheadOfCore', { version: status?.adminUi?.minCore ?? '' })
-                        : null,
-                    updating: adminUiUpdating,
-                    updatedAt: adminUiUpdatedAt,
-                    onUpdate: handleAdminUiUpdate,
-                    onReload: handleAdminUiReload,
-                  })}
-                  {renderWebApp({
-                    name: t('setup.updates.playerTitle'),
-                    icon: (
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <polygon points="5 3 19 12 5 21 5 3" />
-                      </svg>
-                    ),
-                    current: playerInstalled ? `v${playerInstalled}` : '—',
-                    latest: playerTrack.latest,
-                    releasesUrl: playerTrack.latest
-                      ? `https://github.com/sonn-audio/player/releases/tag/v${playerTrack.latest}`
-                      : 'https://github.com/sonn-audio/player/releases',
-                    canUpdate: Boolean(playerOutdated || (playerTrack.latest && !playerInstalled)),
-                    blockedBy: playerTrack.blockedBy,
-                    warning: playerTooOld
-                      ? t('setup.updates.playerTooOld', { version: status?.requires?.player ?? '' })
-                      : playerAheadOfCore
-                        ? t('setup.updates.bundleAheadOfCore', { version: status?.player?.minCore ?? '' })
-                        : null,
-                    updating: playerUpdating,
-                    updatedAt: playerUpdatedAt,
-                    onUpdate: handlePlayerUpdate,
-                  })}
-                </div>
-              </article>
-
-              {/* Components */}
-              <article className="setup-update">
-                <header className="setup-update__head">
-                  <div>
-                    <h3 className="setup-update__title">{t('setup.updates.componentsTitle')}</h3>
-                    <p className="setup-update__desc">{t('setup.updates.componentsDesc')}</p>
-                  </div>
-                  <span
-                    className={`setup-badge${
-                      componentsTone === 'ok'
-                        ? ' setup-badge--ok'
-                        : componentsTone === 'warn'
-                          ? ' setup-badge--warn'
-                          : ''
-                    }`}
-                  >
-                    {componentsLabel}
-                  </span>
-                </header>
-                <div className="setup-update__body">
-                  <div className="setup-update__row">
-                    <span className="setup-update__label">{t('setup.updates.installed')}</span>
-                    <span className="setup-update__value">
-                      {componentsInstalledCount > 0
-                        ? `${componentsInstalledCount} / ${componentRows.length}`
-                        : '—'}
-                    </span>
-                  </div>
-                  <div className="setup-update__row">
-                    <span className="setup-update__label">{t('setup.updates.outdated')}</span>
-                    <span className="setup-update__value">{componentsOutdatedCount}</span>
-                  </div>
-                </div>
-                <div className="setup-update__foot">{componentUpdateHint}</div>
-              </article>
-            </div>
-
-            {componentsOutdatedCount > 0 ? (
-              <div className="setup-update__components">
-                {componentRows
-                  .filter((row) => row.isOutdated)
-                  .map((row) => (
-                    <div key={row.name} className="setup-component-row">
-                      <span className="setup-component-row__name">{row.name}</span>
-                      <span className="setup-component-row__versions">
-                        <strong>v{row.installed}</strong> → v{row.latest}
-                      </span>
-                      <button
-                        type="button"
-                        className="setup-btn setup-btn--primary"
-                        disabled={Boolean(componentUpdatingByName[row.name])}
-                        onClick={() => void handleComponentUpdate(row.name, row.latest)}
-                      >
-                        {componentUpdatingByName[row.name] ? t('setup.updates.updating') : t('setup.updates.update')}
-                      </button>
-                    </div>
-                  ))}
-              </div>
-            ) : null}
+                ),
+              })}
+            </ul>
           </section>
         </>
       ) : null}

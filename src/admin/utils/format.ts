@@ -5,6 +5,22 @@ export function formatTimestamp(value: string | null | undefined): string | null
   return date.toLocaleString();
 }
 
+/**
+ * How long ago something happened, in the reader's language ("3 minutes ago"). Null for the
+ * first moments, where the caller has its own words for "just now".
+ */
+export function formatRelativeTime(value: string | null | undefined, locale?: string): string | null {
+  if (!value || typeof value !== 'string') return null;
+  const time = new Date(value).getTime();
+  if (Number.isNaN(time)) return null;
+  const seconds = Math.round((Date.now() - time) / 1000);
+  if (seconds < 60) return null;
+  const formatter = new Intl.RelativeTimeFormat(locale, { numeric: 'always' });
+  if (seconds < 3600) return formatter.format(-Math.floor(seconds / 60), 'minute');
+  if (seconds < 86400) return formatter.format(-Math.floor(seconds / 3600), 'hour');
+  return formatter.format(-Math.floor(seconds / 86400), 'day');
+}
+
 export function formatDuration(value: number | undefined): string | null {
   if (!Number.isFinite(value)) return null;
   const totalSeconds = Math.max(0, Math.floor(value ?? 0));

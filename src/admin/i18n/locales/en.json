@@ -990,7 +990,7 @@
       "config": "Behaviour, playback and maintenance for this server.",
       "loxone": "Miniserver pairing, configuration sync and access control for Loxone-compatible operation.",
       "system": "Text-to-speech and the built-in alert sound files used by the server.",
-      "updates": "Installed vs latest versions for core services. External checks are opt-in.",
+      "updates": "What runs on this AudioServer, and whether something newer is out.",
       "devices": "An appliance layer for Raspberry Pi and comparable hardware. The device does one thing — play, in sync — and takes every setting from here, so nothing is configured on the device itself."
     },
     "loading": {
@@ -1001,7 +1001,7 @@
       "title": "Configuration unavailable",
       "retry": "Retry"
     },
-    "checkForUpdates": "Check for updates",
+    "checkNow": "Check now",
     "checking": "Checking…",
     "server": {
       "eyebrow": "Server",
@@ -1126,14 +1126,8 @@
       "revert": "Revert to original"
     },
     "updates": {
-      "eyebrow": "Status",
-      "title": "Update check",
-      "desc": "Comparison against published releases is only performed when you ask for it.",
-      "notChecked": "Not checked",
-      "available": "Updates available",
+      "notChecked": "Not checked yet",
       "upToDate": "Up to date",
-      "lastCheck": "Last check: {{value}}",
-      "notCheckedYet": "Not checked yet",
       "coreTitle": "Server core",
       "coreDesc": "Base AudioServer runtime.",
       "webTitle": "Web apps",
@@ -1224,7 +1218,19 @@
       "otherVersions": "Other versions",
       "goBack": "Go back",
       "retry": "Try again",
-      "showAllVersions": "Show all {{count}} versions"
+      "showAllVersions": "Show all {{count}} versions",
+      "allUpToDate": "Everything is up to date",
+      "availableCount_one": "{{count}} update available",
+      "availableCount_other": "{{count}} updates available",
+      "checkedAgo": "Checked {{value}}",
+      "checkedJustNow": "Checked just now",
+      "autoCheck": "New versions are looked up automatically.",
+      "restartNeeded": "Restart needed",
+      "componentsCount_one": "{{count}} package",
+      "componentsCount_other": "{{count}} packages",
+      "updatesCount_one": "{{count}} update",
+      "updatesCount_other": "{{count}} updates",
+      "otherVersionsDesc": "Install a specific version of the server core, or go back to an older one."
     },
     "actions": {
       "restartConfirmTitle": "Restart AudioServer?",

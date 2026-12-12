@@ -990,7 +990,7 @@
       "config": "Verhalten, Wiedergabe und Wartung dieses Servers.",
       "loxone": "Miniserver-Kopplung, Konfigurationsabgleich und Zugriff für den Loxone-kompatiblen Betrieb.",
       "system": "Text-to-Speech und die mitgelieferten Alarmtondateien des Servers.",
-      "updates": "Installierte vs. neueste Version der Kernkomponenten. Externe Checks sind optional.",
+      "updates": "Was auf diesem AudioServer läuft und ob es etwas Neueres gibt.",
       "devices": "Eine Appliance-Schicht für Raspberry Pi und vergleichbare Hardware. Das Gerät macht eine Sache — synchron abspielen — und holt jede Einstellung von hier, am Gerät selbst wird nichts konfiguriert."
     },
     "loading": {
@@ -1001,7 +1001,7 @@
       "title": "Konfiguration nicht verfügbar",
       "retry": "Wiederholen"
     },
-    "checkForUpdates": "Auf Updates prüfen",
+    "checkNow": "Jetzt prüfen",
     "checking": "Prüfen…",
     "server": {
       "eyebrow": "Server",
@@ -1126,14 +1126,8 @@
       "revert": "Original wiederherstellen"
     },
     "updates": {
-      "eyebrow": "Status",
-      "title": "Update-Prüfung",
-      "desc": "Der Abgleich mit veröffentlichten Releases erfolgt nur auf Anforderung.",
-      "notChecked": "Nicht geprüft",
-      "available": "Updates verfügbar",
+      "notChecked": "Noch nicht geprüft",
       "upToDate": "Aktuell",
-      "lastCheck": "Letzte Prüfung: {{value}}",
-      "notCheckedYet": "Noch nicht geprüft",
       "coreTitle": "Server-Kern",
       "coreDesc": "Basis-AudioServer-Laufzeit.",
       "webTitle": "Web-Apps",
@@ -1224,7 +1218,19 @@
       "otherVersions": "Andere Versionen",
       "goBack": "Zurück",
       "retry": "Erneut versuchen",
-      "showAllVersions": "Alle {{count}} Versionen anzeigen"
+      "showAllVersions": "Alle {{count}} Versionen anzeigen",
+      "allUpToDate": "Alles ist aktuell",
+      "availableCount_one": "{{count}} Update verfügbar",
+      "availableCount_other": "{{count}} Updates verfügbar",
+      "checkedAgo": "Geprüft {{value}}",
+      "checkedJustNow": "Gerade geprüft",
+      "autoCheck": "Neue Versionen werden automatisch gesucht.",
+      "restartNeeded": "Neustart nötig",
+      "componentsCount_one": "{{count}} Paket",
+      "componentsCount_other": "{{count}} Pakete",
+      "updatesCount_one": "{{count}} Update",
+      "updatesCount_other": "{{count}} Updates",
+      "otherVersionsDesc": "Eine bestimmte Version des Server-Kerns installieren oder zu einer älteren zurückkehren."
     },
     "actions": {
       "restartConfirmTitle": "AudioServer neu starten?",

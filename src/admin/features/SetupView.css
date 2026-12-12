@@ -1299,14 +1299,6 @@
 }
 
 /* ---- Updates page ---- */
-.setup-updates-status {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 4px 18px 18px;
-  flex-wrap: wrap;
-}
-
 .setup-badge {
   display: inline-flex;
   align-items: center;
@@ -1354,112 +1346,388 @@
   box-shadow: 0 0 6px color-mix(in srgb, var(--warn) 50%, transparent);
 }
 
-.setup-updates-last {
-  font-size: var(--fs-xs);
-  color: var(--text-dim);
+/* The answer at the top: one sentence, toned by what it says, with the check beside it. */
+.setup-upd-hero {
+  --upd-tone: var(--text-dim);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 22px 24px;
+  margin-bottom: 16px;
+  background:
+    radial-gradient(120% 160% at 0% 0%, color-mix(in srgb, var(--upd-tone) 9%, transparent), transparent 60%),
+    color-mix(in srgb, var(--ink) 1.5%, transparent);
+  border-color: color-mix(in srgb, var(--upd-tone) 22%, transparent);
 }
 
-.setup-update-cards {
+.setup-upd-hero--ok {
+  --upd-tone: var(--accent);
+}
+
+.setup-upd-hero--warn {
+  --upd-tone: var(--warn);
+}
+
+.setup-upd-hero__icon {
+  flex: 0 0 auto;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 10px;
-  padding: 4px 18px 14px;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  color: var(--upd-tone);
+  background: color-mix(in srgb, var(--upd-tone) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--upd-tone) 35%, transparent);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--upd-tone) 18%, transparent);
 }
 
-.setup-update {
+.setup-upd-hero__text {
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 18px;
-  background: var(--bg-card);
-  border: 1px solid color-mix(in srgb, var(--ink) 6%, transparent);
-  border-radius: var(--radius-md);
+  gap: 4px;
 }
 
-.setup-update__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.setup-update__title {
-  font-size: var(--fs-lg);
-  font-weight: 700;
-  color: var(--text);
-  letter-spacing: -0.2px;
+.setup-upd-hero__title {
   margin: 0;
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  color: var(--text);
 }
 
-.setup-update__desc {
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
+.setup-upd-hero__sub {
+  margin: 0;
+  font-size: var(--fs-sm);
   line-height: 1.5;
-  margin: 4px 0 0;
+  color: var(--text-muted);
 }
 
-.setup-update__body {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  padding: 12px 14px;
-  background: color-mix(in srgb, var(--ink) 2%, transparent);
-  border: 1px solid color-mix(in srgb, var(--ink) 6%, transparent);
-  border-radius: var(--radius-md);
+.setup-upd-hero .setup-btn {
+  flex: 0 0 auto;
 }
 
-.setup-update__row {
-  display: grid;
-  grid-template-columns: 90px minmax(0, 1fr);
-  gap: 12px;
-  align-items: baseline;
-  padding: 6px 0;
+/* Shown inside a button while its work runs. */
+.setup-upd-spinner {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: setup-upd-spin 0.7s linear infinite;
 }
 
-.setup-update__row + .setup-update__row {
+@keyframes setup-upd-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .setup-upd-spinner {
+    animation-duration: 2.4s;
+  }
+}
+
+/* Every part of the AudioServer as one row: what, which version, what to do. The columns
+   are shared, so versions and actions line up down the list. */
+.setup-upd-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setup-upd-row + .setup-upd-row {
   border-top: 1px solid color-mix(in srgb, var(--ink) 6%, transparent);
 }
 
-.setup-update__label {
-  font-family: var(--font-mono);
-  font-size: var(--fs-2xs);
-  letter-spacing: 1.6px;
-  color: var(--text-dim);
-  font-weight: 700;
-  text-transform: uppercase;
+.setup-upd-row__main {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1.3fr) minmax(0, 1fr) 220px 16px;
+  gap: 16px;
+  align-items: center;
+  width: 100%;
+  padding: 16px 20px;
+  text-align: left;
 }
 
-.setup-update__value {
-  font-family: var(--font-mono);
-  font-size: var(--fs-sm);
+.setup-upd-row__main--toggle {
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.setup-upd-row__main--toggle:hover {
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+}
+
+.setup-upd-row__main--toggle:focus-visible {
+  outline: var(--ring-outline);
+  outline-offset: -2px;
+}
+
+.setup-upd-row__icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--text-muted);
+}
+
+.setup-upd-row__info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.setup-upd-row__name {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  letter-spacing: -0.2px;
   color: var(--text);
-  font-weight: 700;
-  overflow-wrap: anywhere;
 }
 
-.setup-update__value a {
-  color: var(--accent);
-  text-decoration: none;
-}
-
-.setup-update__foot {
+.setup-upd-row__desc {
   font-size: var(--fs-xs);
-  color: var(--text-dim);
   line-height: 1.5;
+  color: var(--text-muted);
 }
 
-.setup-update__foot a {
+.setup-upd-row__version {
+  min-width: 0;
+}
+
+.setup-upd-row__action {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.setup-upd-row__chevron {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  color: var(--text-dim);
+  transition: transform 0.15s;
+}
+
+.setup-upd-row__main[aria-expanded='true'] .setup-upd-row__chevron {
+  transform: rotate(90deg);
+}
+
+/* Under a row, in line with its text: what the update does, or what went wrong. */
+.setup-upd-row__note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 20px 16px 76px;
+  margin-top: -6px;
+}
+
+.setup-upd-row__note p {
+  margin: 0;
+}
+
+.setup-upd-row__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 2px 20px 18px 76px;
+}
+
+.setup-upd-row__panel p {
+  margin: 0;
+}
+
+.setup-upd-releases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.setup-upd-releases a {
   color: var(--accent);
   text-decoration: none;
   font-weight: 600;
 }
 
-.setup-update__foot--actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+/* A version, and the one an update leads to. */
+.setup-upd-ver {
+  display: inline-flex;
   flex-wrap: wrap;
-  padding: 0 14px 12px;
+  align-items: center;
+  gap: 4px 8px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.setup-upd-ver--plain {
+  font-family: inherit;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.setup-upd-ver a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.setup-upd-ver a:hover {
+  text-decoration: underline;
+}
+
+.setup-upd-ver .setup-channel {
+  margin-left: 0;
+}
+
+.setup-upd-ver__old {
+  color: var(--text-dim);
+  font-weight: 500;
+}
+
+.setup-upd-ver__arrow {
+  color: var(--text-dim);
+}
+
+.setup-upd-ver__new,
+.setup-upd-ver a.setup-upd-ver__new {
+  color: var(--accent-bright);
+}
+
+/* The state of a row with nothing to press. Quiet on purpose: the sentence at the top
+   already says all is well, so a row only has to not contradict it. */
+.setup-upd-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-align: right;
+  color: var(--text-dim);
+}
+
+.setup-upd-status--ok {
+  color: var(--text-muted);
+}
+
+.setup-upd-status--ok svg {
+  color: var(--accent);
+}
+
+/* Amber rather than the accent: a state to resolve, not a success. */
+.setup-upd-status--warn {
+  color: var(--warn-bright);
+}
+
+.setup-upd-status[title] {
+  cursor: help;
+}
+
+/* The packages inside the Components row. */
+.setup-upd-sublist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid color-mix(in srgb, var(--ink) 6%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--ink) 2%, transparent);
+}
+
+.setup-upd-sub {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 120px;
+  gap: 14px;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 14px;
+}
+
+.setup-upd-sub + .setup-upd-sub {
+  border-top: 1px solid color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.setup-upd-sub__name {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.setup-upd-sub .setup-upd-ver {
+  font-size: var(--fs-xs);
+}
+
+.setup-upd-sub__action {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.setup-upd-sub .setup-btn {
+  padding: 6px 11px;
+}
+
+@media (max-width: 640px) {
+  .setup-upd-hero {
+    flex-wrap: wrap;
+    padding: 18px;
+  }
+  .setup-upd-hero__text {
+    flex-basis: calc(100% - 66px);
+  }
+  .setup-upd-row__main {
+    grid-template-columns: 40px minmax(0, 1fr) auto 16px;
+    gap: 10px 14px;
+    padding: 14px 16px;
+  }
+  .setup-upd-row__info {
+    grid-column: 2 / 4;
+  }
+  .setup-upd-row__chevron {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  .setup-upd-row__main:not(.setup-upd-row__main--toggle) .setup-upd-row__info {
+    grid-column: 2 / -1;
+  }
+  .setup-upd-row__main:not(.setup-upd-row__main--toggle) .setup-upd-row__chevron {
+    display: none;
+  }
+  .setup-upd-row__main:not(.setup-upd-row__main--toggle) .setup-upd-row__action {
+    grid-column: 3 / -1;
+  }
+  .setup-upd-row__version {
+    grid-column: 2;
+  }
+  .setup-upd-row__note,
+  .setup-upd-row__panel {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .setup-upd-sub {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .setup-upd-sub .setup-upd-ver {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .setup-upd-sub__action {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
 }
 
 .setup-update__hint {
@@ -1503,46 +1771,11 @@
   color: var(--warn-bright);
 }
 
-/* Other versions of the core: closed by default, since most visits never need it. */
-.setup-versions {
-  border-top: 1px solid color-mix(in srgb, var(--ink) 6%, transparent);
-  margin-top: 2px;
-}
-
-.setup-versions__toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  padding: 12px 2px 2px;
-  background: none;
-  border: 0;
-  font: inherit;
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
-.setup-versions__toggle:hover {
-  color: var(--text);
-}
-
-.setup-versions__chevron {
-  font-size: var(--fs-lg);
-  line-height: 1;
-  transition: transform 0.15s;
-}
-
-.setup-versions__toggle[aria-expanded='true'] .setup-versions__chevron {
-  transform: rotate(90deg);
-}
-
 .setup-versions__panel {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding-top: 10px;
+  padding-top: 0;
 }
 
 .setup-versions__panel > .setup-update__hint {
@@ -1634,144 +1867,6 @@
   cursor: pointer;
 }
 
-.setup-update__components {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 0 18px 14px;
-}
-
-.setup-component-row {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  gap: 14px;
-  align-items: center;
-  padding: 10px 14px;
-  background: color-mix(in srgb, var(--ink) 2%, transparent);
-  border: 1px solid color-mix(in srgb, var(--ink) 6%, transparent);
-  border-radius: var(--radius-md);
-}
-
-.setup-component-row__name {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  color: var(--text);
-  font-weight: 700;
-  letter-spacing: -0.1px;
-}
-
-.setup-component-row__versions {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  color: var(--text-dim);
-  letter-spacing: -0.1px;
-}
-
-.setup-component-row__versions strong {
-  color: var(--text-muted);
-  font-weight: 700;
-}
-
-/* Two web-app rows (Admin UI + Player) stacked inside one update tile. */
-.setup-update__weblist {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.setup-webapp {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 12px;
-  align-items: center;
-  padding: 10px 12px;
-  background: color-mix(in srgb, var(--ink) 2%, transparent);
-  border: 1px solid color-mix(in srgb, var(--ink) 6%, transparent);
-  border-radius: var(--radius-md);
-  transition: border-color 0.15s, background 0.15s;
-}
-.setup-webapp:hover {
-  border-color: color-mix(in srgb, var(--ink) 12%, transparent);
-  background: color-mix(in srgb, var(--ink) 3%, transparent);
-}
-.setup-webapp__icon {
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--ink) 4%, transparent);
-  border: 1px solid color-mix(in srgb, var(--ink) 7%, transparent);
-  color: var(--text-muted);
-}
-.setup-webapp__meta {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.setup-webapp__name {
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  color: var(--text);
-}
-.setup-webapp__ver {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  color: var(--text-dim);
-  letter-spacing: -0.1px;
-}
-.setup-webapp__ver a {
-  color: var(--accent);
-  text-decoration: none;
-}
-.setup-webapp__ver a:hover {
-  text-decoration: underline;
-}
-.setup-webapp__chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-family: var(--font-mono);
-  font-size: var(--fs-2xs);
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  font-weight: 700;
-  white-space: nowrap;
-  text-decoration: none;
-}
-.setup-webapp__chip::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.setup-webapp__chip--ok {
-  color: var(--accent);
-}
-.setup-webapp__chip--ok::before {
-  box-shadow: 0 0 6px var(--accent-glow);
-}
-.setup-webapp__chip--muted {
-  color: var(--text-dim);
-}
-/* A newer bundle exists but this core is below what it needs. Amber rather than the
-   accent: it is a state to resolve, not a success — and deliberately not a disabled
-   button, which still reads as an offer. */
-.setup-webapp__chip--blocked {
-  color: var(--warn-bright);
-  cursor: help;
-}
-/* Said under the version line, where the mismatch it describes is visible. */
-.setup-webapp__warning {
-  font-size: var(--fs-xs);
-  line-height: 1.4;
-  color: var(--warn-bright);
-}
-a.setup-webapp__chip--ok:hover {
-  color: var(--accent-bright);
-}
-
 /* ---- Placeholder / state ---- */
 .setup-placeholder {
   padding: 40px 24px;
@@ -1836,10 +1931,6 @@ a.setup-webapp__chip--ok:hover {
   }
   .setup-alerts-grid {
     grid-template-columns: 1fr;
-  }
-  .setup-update__row {
-    grid-template-columns: 1fr;
-    gap: 2px;
   }
 }
 
