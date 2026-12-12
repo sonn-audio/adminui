@@ -336,7 +336,11 @@ export function computeHasUpdates(
   );
 }
 
-export type CachedCheck = { latest: LatestVersions; checkedAt: string };
+/**
+ * A stored check, with the core version it was made for: what the server offers depends on the
+ * core that answered, so a check from before an update or a downgrade says nothing about now.
+ */
+export type CachedCheck = { latest: LatestVersions; checkedAt: string; coreVersion: string | null };
 
 export function readCachedCheck(): CachedCheck | null {
   if (typeof window === 'undefined') return null;
@@ -345,16 +349,21 @@ export function readCachedCheck(): CachedCheck | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<CachedCheck>;
     if (!parsed || typeof parsed.checkedAt !== 'string' || !parsed.latest) return null;
-    return { latest: { ...EMPTY_LATEST, ...parsed.latest }, checkedAt: parsed.checkedAt };
+    return {
+      latest: { ...EMPTY_LATEST, ...parsed.latest },
+      checkedAt: parsed.checkedAt,
+      coreVersion: typeof parsed.coreVersion === 'string' ? parsed.coreVersion : null,
+    };
   } catch {
     return null;
   }
 }
 
-export function writeCachedCheck(latest: LatestVersions, checkedAt: string): void {
+export function writeCachedCheck(latest: LatestVersions, checkedAt: string, coreVersion: string | null): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(CACHE_KEY, JSON.stringify({ latest, checkedAt }));
+    const record: CachedCheck = { latest, checkedAt, coreVersion };
+    window.localStorage.setItem(CACHE_KEY, JSON.stringify(record));
   } catch {
     // ignore storage errors (private mode / quota)
   }

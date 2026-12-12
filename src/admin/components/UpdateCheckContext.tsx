@@ -55,6 +55,13 @@ export function UpdateCheckProvider({ status, enabled, children }: ProviderProps
   const cached = React.useRef(readCachedCheck()).current;
   const [latest, setLatest] = React.useState<LatestVersions>(cached?.latest ?? EMPTY_LATEST);
   const [checkedAt, setCheckedAt] = React.useState<string | null>(cached?.checkedAt ?? null);
+  // The core version the check in `latest` was made for. What the server offers depends on the
+  // core that answered, so after an update or a downgrade the old check is dropped, not shown.
+  const [checkedFor, setCheckedFor] = React.useState<string | null>(cached?.coreVersion ?? null);
+  const coreVersion = status?.version ?? status?.apiVersion ?? null;
+  const storedFor = React.useRef(cached?.coreVersion ?? null);
+  const coreVersionRef = React.useRef(coreVersion);
+  coreVersionRef.current = coreVersion;
   const [checking, setChecking] = React.useState(false);
   const [pendingUpdatesFocus, setPendingUpdatesFocus] = React.useState(false);
   const checkingRef = React.useRef(false);
@@ -70,6 +77,7 @@ export function UpdateCheckProvider({ status, enabled, children }: ProviderProps
       if (!opts?.silent) setChecking(true);
       const controller = new AbortController();
       const timer = window.setTimeout(() => controller.abort(), 8000);
+      const askedFor = coreVersionRef.current;
       try {
         const next = await fetchLatestVersions(controller.signal, { force: opts?.force });
         const at = new Date().toISOString();
@@ -78,8 +86,12 @@ export function UpdateCheckProvider({ status, enabled, children }: ProviderProps
         if (changed) {
           lastSerialized.current = serialized;
           setLatest(next);
-          writeCachedCheck(next, at);
         }
+        if (changed || askedFor !== storedFor.current) {
+          storedFor.current = askedFor;
+          writeCachedCheck(next, at, askedFor);
+        }
+        setCheckedFor(askedFor);
         // Always refresh the timestamp on an explicit check (so the user sees
         // "checked just now"); on silent polls only when something changed.
         if (changed || !opts?.silent) {
@@ -107,6 +119,15 @@ export function UpdateCheckProvider({ status, enabled, children }: ProviderProps
     const id = window.setInterval(() => void recheck({ silent: true }), POLL_INTERVAL_MS);
     return () => window.clearInterval(id);
   }, [enabled, recheck]);
+
+  // A check made for another core than the one now running is put away and asked again.
+  React.useEffect(() => {
+    if (!enabled || !coreVersion || checkedFor === coreVersion) return;
+    lastSerialized.current = JSON.stringify(EMPTY_LATEST);
+    setLatest(EMPTY_LATEST);
+    setCheckedAt(null);
+    void recheck({ silent: true });
+  }, [enabled, coreVersion, checkedFor, recheck]);
 
   const requestUpdatesFocus = React.useCallback(() => setPendingUpdatesFocus(true), []);
   const clearUpdatesFocus = React.useCallback(() => setPendingUpdatesFocus(false), []);
