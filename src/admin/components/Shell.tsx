@@ -163,7 +163,7 @@ export default function Shell({
              * word, same weight as the labels beside it, and a same-tab `<a href>` so the mark actually
              * flies across the navigation instead of the console being left open behind a second tab.
              */}
-            <a className="top-chip top-chip--player" href="/player/" title={t('shell.playerTitle')}>
+            <a className="top-chip top-chip--player" href="/ui/" title={t('shell.playerTitle')}>
               {t('shell.player')}
             </a>
             <div

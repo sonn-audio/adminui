@@ -1283,7 +1283,7 @@ export default function ZonesView(): JSX.Element {
                           <div className="zones-card__head">
                             <a
                               className={`zones-card__play${isPlaying ? ' is-playing' : ''}`}
-                              href="/player/"
+                              href="/ui/"
                               target="_blank"
                               rel="noreferrer"
                               title={t('zones.card.openPlayer')}

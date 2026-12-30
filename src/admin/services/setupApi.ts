@@ -132,14 +132,14 @@ export async function updateAdminUi(release?: string): Promise<AdminUiUpdateResp
   });
 }
 
-// The player bundle is served from the same backend (public/player) and updated in place,
+// Sonn UI is served from the same backend (public/ui) and updated in place,
 // mirroring the Admin UI flow — same response shape.
-export async function updatePlayer(release?: string): Promise<AdminUiUpdateResponse> {
-  return requestJson(`${API_BASE}/player/update`, {
+export async function updateSonnUi(release?: string): Promise<AdminUiUpdateResponse> {
+  return requestJson(`${API_BASE}/sonnui/update`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: release ? JSON.stringify({ release }) : undefined,
-    errorMessage: 'Failed to update Player',
+    errorMessage: 'Failed to update Sonn UI',
   });
 }
 

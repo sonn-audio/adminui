@@ -46,7 +46,7 @@ export type StatusResponse = {
   /** A version an update installed that did not start, so the server fell back. */
   coreUpdateFailed?: string | null;
   packages?: Record<string, { installed: string | null; declared: string | null }>;
-  player?: WebBundleStatus;
+  sonnUi?: WebBundleStatus;
   /**
    * The console bundle as the server sees it on disk. Absent on servers older than this
    * field, which knew nothing about the UI they were serving — fall back to the version
@@ -59,7 +59,7 @@ export type StatusResponse = {
    * Advisory by nature: a console too old to be served is already the one rendering the
    * page, so there is nothing to block — only something to say.
    */
-  requires?: { adminUi: string | null; player: string | null };
+  requires?: { adminUi: string | null; sonnUi: string | null };
   /** Oldest build running on a Sonn Client speaker, or null when none has reported. */
   sonnClient?: { installed: string | null };
   timestamp?: number | string;

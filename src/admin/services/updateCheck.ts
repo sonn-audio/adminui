@@ -7,19 +7,19 @@ export type LatestVersions = {
   core: string | null;
   corePrerelease: string | null;
   ui: string | null;
-  player: string | null;
+  sonnUi: string | null;
   /**
    * Newest prerelease of each web bundle, for an install on the beta channel. Absent on
    * servers older than this field, which is why every read below tolerates undefined.
    */
   uiPrerelease: string | null;
-  playerPrerelease: string | null;
+  sonnUiPrerelease: string | null;
   /** The `minCore` those releases state, so a bundle out of reach can be shown as such
    *  rather than discovered by pressing the button and collecting a 409. */
   uiMinCore: string | null;
   uiPrereleaseMinCore: string | null;
-  playerMinCore: string | null;
-  playerPrereleaseMinCore: string | null;
+  sonnUiMinCore: string | null;
+  sonnUiPrereleaseMinCore: string | null;
   /** Newest published build of the client the speakers run. */
   sonnClient: string | null;
   components: Record<string, string>;
@@ -37,13 +37,13 @@ export const EMPTY_LATEST: LatestVersions = {
   core: null,
   corePrerelease: null,
   ui: null,
-  player: null,
+  sonnUi: null,
   uiPrerelease: null,
-  playerPrerelease: null,
+  sonnUiPrerelease: null,
   uiMinCore: null,
   uiPrereleaseMinCore: null,
-  playerMinCore: null,
-  playerPrereleaseMinCore: null,
+  sonnUiMinCore: null,
+  sonnUiPrereleaseMinCore: null,
   sonnClient: null,
   components: {},
   componentDescriptions: {},
@@ -227,7 +227,7 @@ export function webAppTrack(opts: {
   }
   const outdated = opts.installed
     ? compareSemver(opts.installed, chosen.version) === -1
-    : // Nothing installed at all — the player before it was ever fetched — is behind by
+    : // Nothing installed at all — a bundle before it was ever fetched — is behind by
       // definition, and the card's job is to offer the install.
       true;
   return {
@@ -275,7 +275,7 @@ export function componentPackageNames(
   return [...names].sort((a, b) => a.localeCompare(b));
 }
 
-/** Rolls up whether any tracked artifact (core, admin UI, player, speakers, component)
+/** Rolls up whether any tracked artifact (core, admin UI, Sonn UI, speakers, component)
  *  is behind its latest known release, given the running install's versions. */
 export function computeHasUpdates(
   status: StatusResponse | null,
@@ -306,20 +306,20 @@ export function computeHasUpdates(
     ignoreMinimums,
   });
   const uiOutdated = uiTrack.outdated && !uiTrack.blockedBy;
-  const playerInstalled = status?.player?.installed ?? null;
-  const playerTrack = webAppTrack({
-    installed: playerInstalled,
+  const sonnUiInstalled = status?.sonnUi?.installed ?? null;
+  const sonnUiTrack = webAppTrack({
+    installed: sonnUiInstalled,
     coreVersion: version,
-    stable: latest.player,
-    stableMinCore: latest.playerMinCore,
-    prerelease: latest.playerPrerelease,
-    prereleaseMinCore: latest.playerPrereleaseMinCore,
+    stable: latest.sonnUi,
+    stableMinCore: latest.sonnUiMinCore,
+    prerelease: latest.sonnUiPrerelease,
+    prereleaseMinCore: latest.sonnUiPrereleaseMinCore,
     ignoreMinimums,
   });
-  // A player that was never fetched is not "behind" for the purposes of the shell's chip:
+  // A Sonn UI that was never fetched is not "behind" for the purposes of the shell's chip:
   // plenty of installs never want one, and lighting it forever would train people to
   // ignore it. The card below still offers the install.
-  const playerOutdated = Boolean(playerInstalled) && playerTrack.outdated && !playerTrack.blockedBy;
+  const sonnUiOutdated = Boolean(sonnUiInstalled) && sonnUiTrack.outdated && !sonnUiTrack.blockedBy;
   const sonnClientInstalled = status?.sonnClient?.installed ?? null;
   const sonnClientOutdated = Boolean(
     sonnClientInstalled &&
@@ -332,7 +332,7 @@ export function computeHasUpdates(
     return current && latestVer ? compareSemver(current, latestVer) === -1 : false;
   });
   return Boolean(
-    coreOutdated || uiOutdated || playerOutdated || sonnClientOutdated || componentOutdated,
+    coreOutdated || uiOutdated || sonnUiOutdated || sonnClientOutdated || componentOutdated,
   );
 }
 

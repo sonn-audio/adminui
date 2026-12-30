@@ -10,7 +10,7 @@ import {
   updateAdminUi,
   updateComponentPackage,
   updateCrossfadeSec,
-  updatePlayer,
+  updateSonnUi,
   updateServer,
   fetchServerVersions,
   type ServerVersionList,
@@ -254,9 +254,9 @@ export default function SetupView(): JSX.Element {
   const [restarting, setRestarting] = React.useState(false);
   const [mixedGroupEnabled, setMixedGroupEnabled] = React.useState(true);
   const [groupsSaving, setGroupsSaving] = React.useState(false);
-  const [playerUpdating, setPlayerUpdating] = React.useState(false);
-  const [playerUpdatedAt, setPlayerUpdatedAt] = React.useState<string | null>(null);
-  const [playerUpdateRelease, setPlayerUpdateRelease] = React.useState<string | null>(null);
+  const [sonnUiUpdating, setSonnUiUpdating] = React.useState(false);
+  const [sonnUiUpdatedAt, setSonnUiUpdatedAt] = React.useState<string | null>(null);
+  const [sonnUiUpdateRelease, setSonnUiUpdateRelease] = React.useState<string | null>(null);
   // Update-check state lives in UpdateCheckContext so the shell chip and the
   // startup auto-check share one source of truth; this view reads the latest
   // versions and triggers a forced re-check from the manual button.
@@ -274,7 +274,7 @@ export default function SetupView(): JSX.Element {
   const latestCoreRelease = latest.core;
   const latestCorePrerelease = latest.corePrerelease;
   const latestUiRelease = latest.ui;
-  const latestPlayerRelease = latest.player;
+  const latestSonnUiRelease = latest.sonnUi;
   const componentLatest = latest.components;
   const componentDescriptions = latest.componentDescriptions;
   const [adminUiUpdating, setAdminUiUpdating] = React.useState(false);
@@ -582,38 +582,38 @@ export default function SetupView(): JSX.Element {
     ignoreMinimums,
   });
   const uiOutdated = uiTrack.outdated && !uiTrack.blockedBy;
-  const playerInstalled = status?.player?.installed ?? null;
-  const playerTrack = webAppTrack({
-    installed: playerInstalled,
+  const sonnUiInstalled = status?.sonnUi?.installed ?? null;
+  const sonnUiTrack = webAppTrack({
+    installed: sonnUiInstalled,
     coreVersion: versionLabel === '—' ? '' : versionLabel,
-    stable: latestPlayerRelease,
-    stableMinCore: latest.playerMinCore,
-    prerelease: latest.playerPrerelease,
-    prereleaseMinCore: latest.playerPrereleaseMinCore,
+    stable: latestSonnUiRelease,
+    stableMinCore: latest.sonnUiMinCore,
+    prerelease: latest.sonnUiPrerelease,
+    prereleaseMinCore: latest.sonnUiPrereleaseMinCore,
     ignoreMinimums,
   });
-  const playerOutdated = Boolean(playerInstalled) && playerTrack.outdated && !playerTrack.blockedBy;
+  const sonnUiOutdated = Boolean(sonnUiInstalled) && sonnUiTrack.outdated && !sonnUiTrack.blockedBy;
   /*
    * The other direction: this core wants a newer console than the one rendering this page.
    * Nothing can block that — the bundle is already installed and serving — so it is said
    * out loud instead, next to the button that fixes it.
    */
   const consoleTooOld = !satisfiesMin(uiInstalled, status?.requires?.adminUi);
-  const playerTooOld =
-    Boolean(playerInstalled) && !satisfiesMin(playerInstalled, status?.requires?.player);
+  const sonnUiTooOld =
+    Boolean(sonnUiInstalled) && !satisfiesMin(sonnUiInstalled, status?.requires?.sonnUi);
   /*
    * And the reverse of the reverse: a bundle on disk that outgrew its core. Only reachable
    * by downgrading the core or by a build-time fetch, since the update preflight refuses it
    * — but silence in that state would be a console quietly failing with no explanation.
    */
   const consoleAheadOfCore = status?.adminUi?.satisfied === false;
-  const playerAheadOfCore = status?.player?.satisfied === false;
+  const sonnUiAheadOfCore = status?.sonnUi?.satisfied === false;
   const componentOutdated = componentPackageNames(status, latest).some((name) => {
     const current = status?.packages?.[name]?.installed;
     const latestVer = componentLatest[name];
     return current && latestVer ? compareSemver(current, latestVer) === -1 : false;
   });
-  const hasUpdates = Boolean(coreOutdated || uiOutdated || playerOutdated || componentOutdated);
+  const hasUpdates = Boolean(coreOutdated || uiOutdated || sonnUiOutdated || componentOutdated);
   const updatesCheckedLabel = updatesCheckedAt ? formatTimestamp(updatesCheckedAt) ?? updatesCheckedAt : null;
   const updatesSummaryTone = !updatesCheckedAt ? 'neutral' : hasUpdates ? 'warn' : 'ok';
   const updatesCheckedAgo = formatRelativeTime(updatesCheckedAt, i18n.language);
@@ -663,7 +663,7 @@ export default function SetupView(): JSX.Element {
   const componentsInstalledCount = componentRows.filter((row) => row.installed).length;
   const componentsPanelOpen = componentsOpen ?? componentsOutdatedCount > 0;
   const updatesCount =
-    (coreOutdated ? 1 : 0) + (uiOutdated ? 1 : 0) + (playerOutdated ? 1 : 0) + componentsOutdatedCount;
+    (coreOutdated ? 1 : 0) + (uiOutdated ? 1 : 0) + (sonnUiOutdated ? 1 : 0) + componentsOutdatedCount;
   const updatesHeadline = !updatesCheckedAt
     ? t('setup.updates.notChecked')
     : updatesCount > 0
@@ -706,12 +706,12 @@ export default function SetupView(): JSX.Element {
             ? t('setup.updates.preRelease')
             : t('setup.updates.ahead')
           : t('setup.updates.upToDate');
-  // Combined badge for the Web tile (Admin UI + Player).
-  const webOutdated = Boolean(uiOutdated || playerOutdated);
-  const webTone = webOutdated ? 'warn' : latestUiRelease || latestPlayerRelease ? 'ok' : 'neutral';
+  // Combined badge for the Web tile (Admin UI + Sonn UI).
+  const webOutdated = Boolean(uiOutdated || sonnUiOutdated);
+  const webTone = webOutdated ? 'warn' : latestUiRelease || latestSonnUiRelease ? 'ok' : 'neutral';
   const webLabel = webOutdated
     ? t('setup.updates.outdated')
-    : latestUiRelease || latestPlayerRelease
+    : latestUiRelease || latestSonnUiRelease
       ? t('setup.updates.upToDate')
       : t('setup.updates.unknown');
   const componentsTone =
@@ -765,25 +765,25 @@ export default function SetupView(): JSX.Element {
     window.location.href = url.toString();
   }
 
-  async function handlePlayerUpdate(): Promise<void> {
-    if (playerUpdating) return;
+  async function handleSonnUiUpdate(): Promise<void> {
+    if (sonnUiUpdating) return;
 
-    const releaseTag = playerTrack.latest ? `v${playerTrack.latest}` : undefined;
+    const releaseTag = sonnUiTrack.latest ? `v${sonnUiTrack.latest}` : undefined;
     const ok = await confirm({
       title: t('setup.updates.playerUpdateConfirm'),
       message: t('setup.updates.playerUpdateMessage', { release: releaseTag ? ` (${releaseTag})` : '' }),
-      confirmLabel: playerUpdatedAt ? t('setup.updates.uiUpdateAgain') : t('setup.updates.uiUpdateOk'),
+      confirmLabel: sonnUiUpdatedAt ? t('setup.updates.uiUpdateAgain') : t('setup.updates.uiUpdateOk'),
       cancelLabel: t('setup.updates.uiUpdateCancel'),
     });
     if (!ok) return;
 
-    setPlayerUpdating(true);
-    setPlayerUpdatedAt(null);
-    setPlayerUpdateRelease(null);
+    setSonnUiUpdating(true);
+    setSonnUiUpdatedAt(null);
+    setSonnUiUpdateRelease(null);
     try {
-      const result = await updatePlayer(releaseTag);
-      setPlayerUpdatedAt(result.updatedAt ?? new Date().toISOString());
-      setPlayerUpdateRelease(result.release ?? releaseTag ?? 'latest');
+      const result = await updateSonnUi(releaseTag);
+      setSonnUiUpdatedAt(result.updatedAt ?? new Date().toISOString());
+      setSonnUiUpdateRelease(result.release ?? releaseTag ?? 'latest');
       pushAlert({
         tone: 'success',
         title: t('setup.updates.playerUpdatedTitle'),
@@ -796,7 +796,7 @@ export default function SetupView(): JSX.Element {
         message: err instanceof Error ? err.message : t('setup.updates.playerUpdateFailedMessage'),
       });
     } finally {
-      setPlayerUpdating(false);
+      setSonnUiUpdating(false);
     }
   }
 
@@ -1016,7 +1016,7 @@ export default function SetupView(): JSX.Element {
     );
   }
 
-  // One web app (Admin UI / Player) as a row of the Updates list: an Update button when a
+  // One web app (Admin UI / Sonn UI) as a row of the Updates list: an Update button when a
   // newer bundle can be installed, a Reload button just after the console replaced itself,
   // a tick when the latest is known and matches, and "unknown" before a check.
   function renderWebApp(cfg: {
@@ -1252,7 +1252,7 @@ export default function SetupView(): JSX.Element {
       `server:    ${serverName}`,
       `core:      ${versionLabel}`,
       `admin ui:  ${__APP_VERSION__}`,
-      `player:    ${status?.player?.installed ?? '—'}`,
+      `sonn ui:   ${status?.sonnUi?.installed ?? '—'}`,
       `runtime:   ${runtimeLabel}`,
       `uptime:    ${uptimeLabel || '—'}`,
       `host:      ${audioServerIp}`,
@@ -2401,21 +2401,21 @@ export default function SetupView(): JSX.Element {
                     <polygon points="5 3 19 12 5 21 5 3" />
                   </svg>
                 ),
-                current: playerInstalled ? `v${playerInstalled}` : '—',
-                latest: playerTrack.latest,
-                releasesUrl: playerTrack.latest
-                  ? `https://github.com/sonn-audio/player/releases/tag/v${playerTrack.latest}`
-                  : 'https://github.com/sonn-audio/player/releases',
-                canUpdate: Boolean(playerOutdated || (playerTrack.latest && !playerInstalled)),
-                blockedBy: playerTrack.blockedBy,
-                warning: playerTooOld
-                  ? t('setup.updates.playerTooOld', { version: status?.requires?.player ?? '' })
-                  : playerAheadOfCore
-                    ? t('setup.updates.bundleAheadOfCore', { version: status?.player?.minCore ?? '' })
+                current: sonnUiInstalled ? `v${sonnUiInstalled}` : '—',
+                latest: sonnUiTrack.latest,
+                releasesUrl: sonnUiTrack.latest
+                  ? `https://github.com/sonn-audio/sonnui/releases/tag/v${sonnUiTrack.latest}`
+                  : 'https://github.com/sonn-audio/sonnui/releases',
+                canUpdate: Boolean(sonnUiOutdated || (sonnUiTrack.latest && !sonnUiInstalled)),
+                blockedBy: sonnUiTrack.blockedBy,
+                warning: sonnUiTooOld
+                  ? t('setup.updates.playerTooOld', { version: status?.requires?.sonnUi ?? '' })
+                  : sonnUiAheadOfCore
+                    ? t('setup.updates.bundleAheadOfCore', { version: status?.sonnUi?.minCore ?? '' })
                     : null,
-                updating: playerUpdating,
-                updatedAt: playerUpdatedAt,
-                onUpdate: handlePlayerUpdate,
+                updating: sonnUiUpdating,
+                updatedAt: sonnUiUpdatedAt,
+                onUpdate: handleSonnUiUpdate,
               })}
 
               {/* Components: one row for all of them, each package a line inside it. Open by
