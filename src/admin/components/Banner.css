@@ -146,20 +146,3 @@
   color: var(--text);
   background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
-
-@media (max-width: 640px) {
-  .banner {
-    flex-wrap: wrap;
-  }
-
-  .banner__body {
-    flex-basis: calc(100% - 46px);
-  }
-
-  .banner__actions {
-    flex: 1 1 100%;
-    flex-wrap: wrap;
-    box-sizing: border-box;
-    padding-left: 46px;
-  }
-}

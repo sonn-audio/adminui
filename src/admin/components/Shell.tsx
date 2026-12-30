@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import Hero from './Hero';
 import BuildChannelNotice from './BuildChannelNotice';
+import RetiringNotice from './RetiringNotice';
 import Tabs from './Tabs';
 import AudioServerSwitcher from './AudioServerSwitcher';
 import type { TabDescriptor } from './Tabs';
@@ -113,6 +114,7 @@ export default function Shell({
       {/* Outside .shell on purpose: the shell carries a top padding that changes
           per state, and this has to sit flush against the top regardless. */}
       <BuildChannelNotice apiStatus={apiStatus} />
+      <RetiringNotice />
       <div className="shell">
         <div className="success-pulse" aria-hidden="true" />
         <div className="top-strip">

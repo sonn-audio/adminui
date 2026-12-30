@@ -96,6 +96,18 @@
   background: color-mix(in srgb, var(--info) 14%, transparent);
 }
 
+/* Admin UI making way for Sonn UI: on every screen, but it scrolls away with the page. */
+.build-notice--retiring {
+  position: static;
+}
+
+.build-notice--retiring a {
+  color: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 /* The warning is the one thing that must not fade in with the rest of the shell. */
 @media (prefers-reduced-motion: reduce) {
   .build-notice {

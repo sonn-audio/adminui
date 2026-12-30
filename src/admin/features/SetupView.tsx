@@ -30,7 +30,6 @@ import {
   satisfiesMin,
   webAppTrack,
 } from '../services/updateCheck';
-import Banner from '../components/Banner';
 import SubTabs from '../components/SubTabs';
 import SonnClientsSection from './SonnClientsSection';
 import { SubPanel, useSubPanelTransition } from '../components/SubPanel';
@@ -2229,26 +2228,6 @@ export default function SetupView(): JSX.Element {
 
       {displayedSetupTab === 'updates' ? (
         <>
-          <div className="setup-upd-retiring">
-            <Banner
-              tone="warn"
-              title={t('setup.updates.retiringTitle')}
-              message={t('setup.updates.retiringMessage')}
-              actions={[
-                {
-                  label: t('setup.updates.retiringReport'),
-                  onClick: () =>
-                    window.open('https://github.com/sonn-audio/core/issues/new', '_blank', 'noopener,noreferrer'),
-                },
-                {
-                  label: t('setup.updates.retiringOpen'),
-                  onClick: () => window.location.assign('/ui/'),
-                  primary: true,
-                },
-              ]}
-            />
-          </div>
-
           {/* The answer first: is there anything to do, and how fresh is that answer. */}
           <section className={`setup-section setup-upd-hero setup-upd-hero--${updatesSummaryTone}`}>
             <span className="setup-upd-hero__icon" aria-hidden="true">
