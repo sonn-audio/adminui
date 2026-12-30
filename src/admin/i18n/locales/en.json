@@ -4,8 +4,6 @@
   },
   "retiringNotice": "<label>Admin UI is deprecated and will be removed in a future version.</label> Please use <ui>Sonn UI</ui>. Admin UI stays until Sonn UI is feature complete. Missing something? <issue>Create an issue</issue>.",
   "buildNotice": {
-    "title": "Not a release.",
-    "message": "This build is rebuilt on every change and can break at any time. Only run it if you've been asked to test a fix.",
     "betaTitle": "Beta.",
     "betaMessage": "Meant for trying out new things before they are released. For everyday use, install the stable release (in Docker, the latest image).",
     "betaDismiss": "Hide"

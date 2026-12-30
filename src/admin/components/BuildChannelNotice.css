@@ -26,11 +26,6 @@
   backdrop-filter: blur(8px);
 }
 
-.build-notice__icon {
-  flex-shrink: 0;
-  display: flex;
-}
-
 .build-notice__text {
   min-width: 0;
 }
@@ -96,9 +91,9 @@
   background: color-mix(in srgb, var(--info) 14%, transparent);
 }
 
-/* Admin UI making way for Sonn UI: on every screen, but it scrolls away with the page. */
+/* Admin UI making way for Sonn UI: pinned on every screen, and solid so nothing shines through. */
 .build-notice--retiring {
-  position: static;
+  background: color-mix(in srgb, var(--warn) 14%, var(--bg));
 }
 
 .build-notice--retiring a {

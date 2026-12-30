@@ -4,8 +4,6 @@
   },
   "retiringNotice": "<label>Admin-UI ist veraltet und wird in einer künftigen Version entfernt.</label> Bitte verwenden Sie <ui>Sonn UI</ui>. Admin-UI bleibt, bis Sonn UI alle nötigen Funktionen hat. Fehlt etwas? <issue>Issue erstellen</issue>.",
   "buildNotice": {
-    "title": "Kein Release.",
-    "message": "Dieser Build wird bei jeder Änderung neu gebaut und kann jederzeit ausfallen. Nutzen Sie ihn nur, wenn Sie gebeten wurden, eine Korrektur zu testen.",
     "betaTitle": "Beta.",
     "betaMessage": "Gedacht zum Ausprobieren neuer Funktionen, bevor sie erscheinen. Für den täglichen Gebrauch installieren Sie das stabile Release (in Docker das Image latest).",
     "betaDismiss": "Ausblenden"

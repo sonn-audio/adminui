@@ -113,8 +113,8 @@ export default function Shell({
     <>
       {/* Outside .shell on purpose: the shell carries a top padding that changes
           per state, and this has to sit flush against the top regardless. */}
-      <BuildChannelNotice apiStatus={apiStatus} />
       <RetiringNotice />
+      <BuildChannelNotice apiStatus={apiStatus} />
       <div className="shell">
         <div className="success-pulse" aria-hidden="true" />
         <div className="top-strip">
