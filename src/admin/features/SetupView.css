@@ -1385,6 +1385,10 @@
 }
 
 /* The answer at the top: one sentence, toned by what it says, with the check beside it. */
+.setup-upd-retiring {
+  margin-bottom: 16px;
+}
+
 .setup-upd-hero {
   --upd-tone: var(--text-dim);
   display: flex;

@@ -1129,6 +1129,10 @@
     "updates": {
       "notChecked": "Not checked yet",
       "upToDate": "Up to date",
+      "retiringTitle": "Admin UI is deprecated and will be removed in a future version",
+      "retiringMessage": "Please use Sonn UI instead. Admin UI stays until Sonn UI is feature complete. Missing something in Sonn UI? Create an issue.",
+      "retiringReport": "Create an issue",
+      "retiringOpen": "Open Sonn UI",
       "coreTitle": "Server core",
       "coreDesc": "Base AudioServer runtime.",
       "webTitle": "Web apps",

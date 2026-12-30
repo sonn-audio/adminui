@@ -1129,6 +1129,10 @@
     "updates": {
       "notChecked": "Noch nicht geprüft",
       "upToDate": "Aktuell",
+      "retiringTitle": "Admin-UI ist veraltet und wird in einer künftigen Version entfernt",
+      "retiringMessage": "Bitte verwenden Sie stattdessen Sonn UI. Admin-UI bleibt, bis Sonn UI alle nötigen Funktionen hat. Fehlt Ihnen etwas in Sonn UI? Erstellen Sie ein Issue.",
+      "retiringReport": "Issue erstellen",
+      "retiringOpen": "Sonn UI öffnen",
       "coreTitle": "Server-Kern",
       "coreDesc": "Basis-AudioServer-Laufzeit.",
       "webTitle": "Web-Apps",
