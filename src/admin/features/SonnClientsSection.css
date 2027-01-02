@@ -13,6 +13,41 @@
   gap: 16px;
 }
 
+.sonn-channel-routing {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-faint);
+}
+
+.sonn-channel-routing__intro {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sonn-channel-routing__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  max-width: 760px;
+}
+
+.sonn-channel-routing__field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+
+.sonn-channel-routing__field .sonn-select {
+  width: 100%;
+  max-width: none;
+}
+
 /* The line under a dialog's title; the fleet summary itself is the shared summary block. */
 
 .sonn-fleet__desc {

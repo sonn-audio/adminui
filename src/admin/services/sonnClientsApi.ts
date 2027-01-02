@@ -110,6 +110,8 @@ export type SonnPlayerConfig = {
   clientId: string;
   name?: string;
   output?: string;
+  outputType?: 'mono' | 'stereo';
+  outputChannelRouting?: { monoChannel?: number; left: number[]; right: number[] };
   enabled?: boolean;
   delayMs?: number;
   volume?: number;

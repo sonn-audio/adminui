@@ -116,10 +116,30 @@ type View =
 
 function draftFrom(device: SonnDeviceView): Draft {
   const config = device.config;
+  const configuredPlayers = config?.players ?? [];
   return {
     name: config?.name ?? '',
     zoneId: typeof config?.zoneId === 'number' ? config.zoneId : null,
-    players: (config?.players ?? []).map((player) => ({ ...player })),
+    players: configuredPlayers.map((player) => {
+      const sharesOutput = Boolean(player.output) && configuredPlayers.some(
+        (other) =>
+          other.clientId !== player.clientId &&
+          other.enabled !== false &&
+          other.output &&
+          outputKey(other.output) === outputKey(player.output),
+      );
+      const defaultRouting =
+        !sharesOutput && !player.outputChannelRouting
+          ? defaultStereoRouting(device, player.output, player.outputType)
+          : undefined;
+      return defaultRouting
+        ? {
+            ...player,
+            outputType: player.outputType ?? 'stereo',
+            outputChannelRouting: defaultRouting,
+          }
+        : { ...player };
+    }),
     sources: (config?.sources ?? []).map((source) => ({ ...source })),
     beoremote: { ...(config?.beoremote ?? {}) },
     requiredComponents: [...(config?.requiredComponents ?? [])],
@@ -231,6 +251,31 @@ function entryLabel(
   if (card) return cardName(card);
   if (cardId) return cardSpec(cardId);
   return t('sonnClients.unnamedEntry');
+}
+
+function outputKey(output: string | undefined): string {
+  return (output ?? '').replace(/^alsa:/, '').replace(/^plughw:/, 'hw:');
+}
+
+function isDirectAlsaOutput(output: string | undefined): boolean {
+  return /^(?:alsa:)?(?:plug)?hw:/i.test(output ?? '');
+}
+
+function defaultStereoRouting(
+  device: SonnDeviceView,
+  output: string | undefined,
+  outputType: SonnPlayerConfig['outputType'],
+): SonnPlayerConfig['outputChannelRouting'] {
+  if (
+    !output ||
+    outputType === 'mono' ||
+    !isDirectAlsaOutput(output) ||
+    !device.registration?.capabilities?.features?.includes('channel-routing')
+  ) {
+    return undefined;
+  }
+  const channels = device.registration.outputs.find((entry) => entry.id === output)?.channels ?? 0;
+  return channels >= 2 && channels <= 64 ? { left: [1], right: [2] } : undefined;
 }
 
 /** How one speaker's live reading reads as a line of text. */
@@ -596,11 +641,30 @@ export default function SonnClientsSection(): JSX.Element {
     const { direct } = splitCards(outputs);
     const preselected = outputs.find((card) => card.is_default) ?? direct[0] ?? outputs[0];
     const clientId = nextClientId(withDraft(device, draft), 'player');
+    const sharesOutput = Boolean(preselected) && draft.players.some(
+      (player) =>
+        player.enabled !== false &&
+        player.output &&
+        outputKey(player.output) === outputKey(preselected?.id),
+    );
+    const defaultRouting = sharesOutput
+      ? undefined
+      : defaultStereoRouting(device, preselected?.id, undefined);
     setDrafts((previous) => ({
       ...previous,
       [device.deviceId]: {
         ...draft,
-        players: [...draft.players, { clientId, output: preselected?.id, enabled: true }],
+        players: [
+          ...draft.players,
+          {
+            clientId,
+            output: preselected?.id,
+            enabled: true,
+            ...(defaultRouting
+              ? { outputType: 'stereo' as const, outputChannelRouting: defaultRouting }
+              : {}),
+          },
+        ],
       },
     }));
     setDirty((previous) => ({ ...previous, [device.deviceId]: true }));
@@ -1592,6 +1656,44 @@ function CardSelect({
   );
 }
 
+function ChannelSelect({
+  label,
+  value,
+  channels,
+  unavailable,
+  onChange,
+}: {
+  label: string;
+  value: number | undefined;
+  channels: number;
+  unavailable: Set<number>;
+  onChange: (value: string) => void;
+}): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <label className="sonn-channel-routing__field">
+      <span>{label}</span>
+      <select
+        className="sonn-select"
+        value={value ?? ''}
+        aria-label={label}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        <option value="">{t('sonnClients.players.selectChannel')}</option>
+        {Array.from({ length: channels }, (_, index) => index + 1).map((channel) => (
+          <option
+            key={channel}
+            value={channel}
+            disabled={unavailable.has(channel) && value !== channel}
+          >
+            {t('sonnClients.players.outputChannel', { channel })}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 /** The stable id a zone points at: shown, copyable, never editable. */
 function ClientIdRow({ clientId, hint }: { clientId: string; hint: string }): JSX.Element {
   const { t } = useTranslation();
@@ -1639,6 +1741,70 @@ function PlayerPanel({
   const status = device.status?.players?.find((entry) => entry.client_id === player.clientId);
   const zone = usage.players[player.clientId];
   const readout = playerReadout(status, t);
+  const selectedOutput = outputs.find((entry) => entry.id === player.output);
+  const outputChannels = selectedOutput?.channels ?? 0;
+  const canRouteOutput = isDirectAlsaOutput(player.output);
+  const supportsChannelRouting =
+    device.registration?.capabilities?.features?.includes('channel-routing') ?? false;
+  const showChannelRouting =
+    Boolean(player.outputChannelRouting) || (canRouteOutput && supportsChannelRouting);
+  const channelCountSupported = outputChannels > 0 && outputChannels <= 64;
+  const outputType = player.outputType ?? 'stereo';
+  const hasOtherPlayerOnOutput = Boolean(player.output) && draft.players.some(
+    (entry) =>
+      entry.clientId !== player.clientId &&
+      entry.enabled !== false &&
+      entry.output &&
+      outputKey(entry.output) === outputKey(player.output),
+  );
+  const useDefaultStereoRouting =
+    player.outputChannelRouting === undefined &&
+    outputType === 'stereo' &&
+    canRouteOutput &&
+    supportsChannelRouting &&
+    outputChannels >= 2 &&
+    outputChannels <= 64 &&
+    !hasOtherPlayerOnOutput;
+  const routing =
+    player.outputChannelRouting ??
+    (useDefaultStereoRouting ? { left: [1], right: [2] } : { left: [], right: [] });
+  const occupiedByOtherPlayers = new Set(
+    draft.players
+      .filter(
+        (entry) =>
+          entry.clientId !== player.clientId &&
+          entry.enabled !== false &&
+          outputKey(entry.output) === outputKey(player.output),
+      )
+      .flatMap((entry) => [
+        ...(entry.outputChannelRouting?.monoChannel === undefined
+          ? []
+          : [entry.outputChannelRouting.monoChannel]),
+        ...(entry.outputChannelRouting?.left ?? []),
+        ...(entry.outputChannelRouting?.right ?? []),
+      ]),
+  );
+  const updateStereoChannel = (side: 'left' | 'right', value: string): void => {
+    const channel = value ? Number(value) : undefined;
+    update({
+      outputType: 'stereo',
+      outputChannelRouting: {
+        left: side === 'left' ? (channel === undefined ? [] : [channel]) : routing.left,
+        right: side === 'right' ? (channel === undefined ? [] : [channel]) : routing.right,
+      },
+    });
+  };
+  const updateMonoChannel = (value: string): void => {
+    const monoChannel = value ? Number(value) : undefined;
+    update({
+      outputType: 'mono',
+      outputChannelRouting: {
+        monoChannel,
+        left: [],
+        right: [],
+      },
+    });
+  };
 
   const update = (change: Partial<SonnPlayerConfig>): void => {
     onChange({
@@ -1656,7 +1822,10 @@ function PlayerPanel({
   // The volume script only means anything once the speaker has been told to use it — but a script
   // already typed in stays visible, so nothing disappears behind a dropdown.
   const showHook = player.volumeControl === 'hook' || Boolean(player.volumeHook);
-  const showScale = player.volumeControl !== 'software' && player.volumeControl !== 'hook';
+  const showScale =
+    !player.outputChannelRouting &&
+    player.volumeControl !== 'software' &&
+    player.volumeControl !== 'hook';
 
   return (
     <>
@@ -1688,16 +1857,109 @@ function PlayerPanel({
               cards={outputs}
               value={player.output}
               label={t('sonnClients.players.card')}
-              onChange={(value) => update({ output: value })}
+              onChange={(value) => {
+                const sharesOutput = Boolean(value) && draft.players.some(
+                  (entry) =>
+                    entry.clientId !== player.clientId &&
+                    entry.enabled !== false &&
+                    entry.output &&
+                    outputKey(entry.output) === outputKey(value),
+                );
+                const defaultRouting = sharesOutput
+                  ? undefined
+                  : defaultStereoRouting(device, value, undefined);
+                update({
+                  output: value,
+                  outputType: defaultRouting ? 'stereo' : undefined,
+                  outputChannelRouting: defaultRouting,
+                });
+              }}
             />
           </span>
         </div>
+        {showChannelRouting ? (
+          <div className="sonn-channel-routing">
+            <div className="sonn-channel-routing__intro">
+              <span className="sonn-row__title">
+                {t('sonnClients.players.channelRouting')}
+              </span>
+              <span className="sonn-row__desc">
+                {t('sonnClients.players.channelRoutingDesc')}
+              </span>
+            </div>
+            {!supportsChannelRouting ? (
+              <p className="sonn-note">
+                {t('sonnClients.players.channelRoutingClientOutdated')}
+              </p>
+            ) : !canRouteOutput || !channelCountSupported ? (
+              <p className="sonn-note">
+                {t('sonnClients.players.channelRoutingUnavailable')}
+              </p>
+            ) : (
+              <div className="sonn-channel-routing__fields">
+                <label className="sonn-channel-routing__field">
+                  <span>{t('sonnClients.players.outputType')}</span>
+                  <select
+                    className="sonn-select"
+                    value={outputType}
+                    aria-label={t('sonnClients.players.outputType')}
+                    onChange={(event) =>
+                      update({ outputType: event.target.value as 'mono' | 'stereo' })
+                    }
+                  >
+                    <option value="mono" disabled={!supportsChannelRouting}>
+                      {t('sonnClients.players.mono')}
+                    </option>
+                    <option value="stereo">{t('sonnClients.players.stereo')}</option>
+                  </select>
+                </label>
+                {outputType === 'mono' ? (
+                  <>
+                    <ChannelSelect
+                      label={t('sonnClients.players.monoChannel')}
+                      value={routing.monoChannel}
+                      channels={outputChannels}
+                      unavailable={occupiedByOtherPlayers}
+                      onChange={updateMonoChannel}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <ChannelSelect
+                      label={t('sonnClients.players.leftChannel')}
+                      value={routing.left[0]}
+                      channels={outputChannels}
+                      unavailable={new Set([
+                        ...occupiedByOtherPlayers,
+                        ...routing.right,
+                      ])}
+                      onChange={(value) => updateStereoChannel('left', value)}
+                    />
+                    <ChannelSelect
+                      label={t('sonnClients.players.rightChannel')}
+                      value={routing.right[0]}
+                      channels={outputChannels}
+                      unavailable={new Set([
+                        ...occupiedByOtherPlayers,
+                        ...routing.left,
+                      ])}
+                      onChange={(value) => updateStereoChannel('right', value)}
+                    />
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        ) : null}
       </div>
 
       <div className="sonn-group">
         <div className="sonn-group__head">
           <span className="sonn-group__label">{t('sonnClients.group.volume')}</span>
         </div>
+        {player.outputChannelRouting ? (
+          <p className="sonn-note">{t('sonnClients.players.channelRoutingVolumeNote')}</p>
+        ) : null}
         <div className="sonn-row">
           <span className="sonn-row__text">
             <span className="sonn-row__title">{t('sonnClients.players.volumeControl')}</span>
@@ -1718,7 +1980,9 @@ function PlayerPanel({
               }
             >
               <option value="auto">{t('sonnClients.players.volumeAuto')}</option>
-              <option value="alsa">{t('sonnClients.players.volumeAlsa')}</option>
+              <option value="alsa" disabled={Boolean(player.outputChannelRouting)}>
+                {t('sonnClients.players.volumeAlsa')}
+              </option>
               <option value="software">{t('sonnClients.players.volumeSoftware')}</option>
               <option value="hook">{t('sonnClients.players.volumeHookOption')}</option>
             </select>
